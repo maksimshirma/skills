@@ -1,0 +1,41 @@
+---
+name: spec-write
+description: Create or refine a feature or tech-debt spec `docs/<feature>/spec.md` from the template. First stage of the pipeline spec-write -> spec-check -> spec-slice -> spec-tasks -> mark-tasks. Use when the user wants to start a new feature/tech-debt spec, write or edit spec.md, or says "write a spec", "start a feature".
+---
+
+First stage of the pipeline. Output: `docs/<feature>/spec.md` that passes `spec-check`. The agent decides nothing on the user's behalf: it proposes, asks, and writes down only what was confirmed.
+
+## Where things live
+
+- `docs/` is relative to the current project root (git repo root, otherwise cwd).
+- Feature: `docs/<feature>/`, `<feature>` in kebab-case, no dates.
+- Template: `templates/spec.md` in this skill's folder. Its comments explain how to fill each section. Read it in full before starting.
+- Limit: ≤150 lines and ≤8000 characters, comments excluded.
+
+## Dependency
+
+Decisions are made via the `mattpocock-skills:grilling` skill. If it is not among the available skills, stop and ask the user to install it:
+`claude plugin install mattpocock-skills@claude-plugins-official`.
+
+## Process
+
+1. **Feature.** Get the feature name. Propose a kebab-case folder name and ask for confirmation. If `docs/<feature>/spec.md` already exists, work with it: read it and continue from step 3.
+2. **Skeleton.** Copy the template to `docs/<feature>/spec.md`, title `# <Name>`. Keep the comments for now: they are hints while filling in.
+3. **Facts.** Gather project facts (code, existing docs, CLAUDE.md) yourself. Ask the user only about intent and decisions.
+4. **Draft.** Fill sections with what the user has already said explicitly. Anything you would have to make up is not written as text but phrased as a question in "Open questions".
+5. **Grilling.** Run `mattpocock-skills:grilling` over "Open questions" (and any gaps you see). After every round:
+   - move confirmed answers to "Decisions" (`- **<decision>** — <why>.`) or the relevant section;
+   - remove resolved questions from "Open questions";
+   - add new questions raised by the answers.
+   Repeat until "Open questions" is empty.
+6. **Cleanup.** Remove all template comments. Leave "Slices" empty: `spec-slice` fills it.
+7. **Check.** Run `spec-check` on `docs/<feature>/spec.md`. On FAIL show the reasons and propose fixes; edit only with consent. Over the limit: propose what to move into future slices or cut from scope; the user decides.
+8. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-slice`. No PASS and no "ok" means no next stage.
+
+## Rules
+
+- Only what the user explicitly confirmed goes into "Decisions". Your recommendation that has not been answered yet is not a decision.
+- Do not invent requirements, scenarios or criteria. No data means a question.
+- The spec describes "what and why". Transport, contracts, storage schemas etc. are slice material; mention them in the spec in one line, if at all.
+- Write in the project's documentation language, short, no filler.
+- Type `tech-debt`: "How it works" holds "now -> after" pairs instead of scenarios.

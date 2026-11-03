@@ -1,0 +1,23 @@
+{
+  "name": "maksimshirma-skills",
+  "version": "0.1.0",
+  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> execution, every decision made by the user.",
+  "author": {
+    "name": "Maksim Shirma"
+  },
+  "license": "MIT",
+  "keywords": [
+    "spec-driven",
+    "spec",
+    "slices",
+    "tasks",
+    "workflow"
+  ],
+  "skills": [
+    "./skills/spec-driven/spec-write",
+    "./skills/spec-driven/spec-check",
+    "./skills/spec-driven/spec-slice",
+    "./skills/spec-driven/spec-tasks",
+    "./skills/spec-driven/mark-tasks"
+  ]
+}

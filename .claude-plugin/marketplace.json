@@ -1,0 +1,22 @@
+{
+  "name": "maksimshirma",
+  "owner": {
+    "name": "Maksim Shirma"
+  },
+  "description": "Maksim Shirma's agent skills as an installable Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "maksimshirma-skills",
+      "source": "./",
+      "description": "Maksim Shirma's agent skills, grouped into sets (spec-driven, ...).",
+      "category": "productivity",
+      "keywords": [
+        "spec-driven",
+        "spec",
+        "slices",
+        "tasks",
+        "workflow"
+      ]
+    }
+  ]
+}
