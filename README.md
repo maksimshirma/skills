@@ -9,19 +9,30 @@ Claude Code plugin with personal agent skills, grouped into sets by topic. Each 
 ## Install
 
 ```bash
-claude plugin marketplace add /Users/maksim/Projects/Code/active/skills
+claude plugin marketplace add maksimshirma/skills
 claude plugin install maksimshirma-skills@maksimshirma
 ```
+
+The repo is private: installing requires read access to it via your git credentials.
 
 Skills are namespaced: `maksimshirma-skills:<skill>`.
 
-Refresh the installed copy after changes in this repo (versions are not bumped until the first push):
+Update to the latest released version:
 
 ```bash
 claude plugin marketplace update maksimshirma
-claude plugin uninstall maksimshirma-skills@maksimshirma
-claude plugin install maksimshirma-skills@maksimshirma
+claude plugin update maksimshirma-skills@maksimshirma
 ```
+
+## Development
+
+Try local changes without installing:
+
+```bash
+claude --plugin-dir /path/to/skills
+```
+
+Every user-visible change bumps `version` in `.claude-plugin/plugin.json` and gets a `CHANGELOG.md` entry; without a bump `plugin update` does not pick it up. Validate with `claude plugin validate .`.
 
 ## spec-driven
 

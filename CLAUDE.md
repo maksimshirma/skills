@@ -13,6 +13,7 @@ Claude Code plugin (`maksimshirma-skills`, marketplace `maksimshirma`) with pers
 - Scripts are Node, no dependencies.
 
 ## Releasing
-- Until the first commit and push, `version` stays `0.1.0` and changes go into the `0.1.0` CHANGELOG entry. After that: bump `version` in `.claude-plugin/plugin.json` and add a CHANGELOG entry for every user-visible change.
-- Validate with `claude plugin validate .`.
-- Refresh the installed copy: `claude plugin marketplace update maksimshirma`, then reinstall (no bump) or `claude plugin update maksimshirma-skills@maksimshirma` (after a bump).
+- Published as `maksimshirma/skills` on GitHub (private). Installed copies update only from pushed commits with a bumped version.
+- Every user-visible change: bump `version` in `.claude-plugin/plugin.json` (semver) and add a `CHANGELOG.md` entry; without a bump `plugin update` does not pick it up.
+- Validate with `claude plugin validate .`; try local changes with `claude --plugin-dir <repo path>` before pushing.
+- Refresh an installed copy: `claude plugin marketplace update maksimshirma` + `claude plugin update maksimshirma-skills@maksimshirma`.
