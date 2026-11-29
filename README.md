@@ -39,7 +39,7 @@ Every user-visible change bumps `version` in `.claude-plugin/plugin.json` and ge
 The agent proposes and asks; every decision is made by the user.
 
 ```
-spec-write -> spec-check -> spec-slice -> spec-check (each slice) -> spec-tasks -> mark-tasks
+spec-write -> spec-check -> spec-slice -> spec-check (each slice) -> spec-tasks -> spec-branch -> mark-tasks
 ```
 
 | Skill | What it does |
@@ -48,7 +48,10 @@ spec-write -> spec-check -> spec-slice -> spec-check (each slice) -> spec-tasks 
 | `spec-check` | Gate: `scripts/check.mjs` (limits, sections, open questions, tasks.json schema) + semantic review |
 | `spec-slice` | Splits the spec into slices `slices/NNN-<aspect>.md` |
 | `spec-tasks` | Cuts a slice into tasks in `tasks.json` |
+| `spec-branch` | Creates branch `feat/<feature>` from the default branch and a worktree, moves `docs/<feature>/` there, commits it as the first commit |
 | `mark-tasks` | Executes tasks: slice gate, implementation, review with the user, statuses |
+
+Grilling and "ok" gates use tabbed questions (`AskUserQuestion`) when the agent has the tool, text otherwise; a tab question carries its material inside the question or `preview`.
 
 Moving to the next stage is forbidden while `spec-check` FAILs or "Open questions" are not empty.
 

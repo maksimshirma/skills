@@ -32,6 +32,7 @@ Any other transition is forbidden. Run `spec-check` on tasks.json after every st
 ## Loop
 
 1. **Overview.** `spec-check` on `docs/<feature>/tasks.json`: status summary and ready list. If something is `in_progress`/`review`, continue it first.
+   Branch check, once per session, before the first pick: read the spec "Type"; expected branch is `feat/<feature>` for `feature`, `chore/<feature>` for `tech-debt`. If `git branch --show-current` differs, warn the user (suggest a worktree made by `spec-branch`) and continue; never block.
 2. **Pick.** If the user named a task, take it (if it is not ready, explain why). Otherwise propose the first ready task and wait for consent.
 3. **Slice gate.** `spec-check` on the task's slice (`slices/<slice>`). FAIL or non-empty "Open questions": task -> `blocked`, show the reason, suggest closing the questions via `spec-slice`. Stop here.
 4. **Start.** `todo -> in_progress`.

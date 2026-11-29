@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Grilling and "ok" gates in spec-write, spec-slice, spec-tasks use tabbed questions (`AskUserQuestion`) when available; questions are self-contained, batches of 4, text fallback.
+- New skill spec-branch: branch from the default branch, worktree `../<repo>-<feature>`, first commit with spec, slices and tasks.
+- mark-tasks warns once when the current branch is not the feature branch.
+
 ## 0.1.0
 
 - spec-driven set: spec-write, spec-check, spec-slice, spec-tasks, mark-tasks — the spec -> slices -> tasks pipeline.

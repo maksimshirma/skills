@@ -1,7 +1,7 @@
 {
   "name": "maksimshirma-skills",
-  "version": "0.1.0",
-  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> execution, every decision made by the user.",
+  "version": "0.2.0",
+  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> branch -> execution, every decision made by the user.",
   "author": {
     "name": "Maksim Shirma"
   },
@@ -18,6 +18,7 @@
     "./skills/spec-driven/spec-check",
     "./skills/spec-driven/spec-slice",
     "./skills/spec-driven/spec-tasks",
+    "./skills/spec-driven/spec-branch",
     "./skills/spec-driven/mark-tasks"
   ]
 }

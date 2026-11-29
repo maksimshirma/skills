@@ -17,6 +17,15 @@ First stage of the pipeline. Output: `docs/<feature>/spec.md` that passes `spec-
 Decisions are made via the `mattpocock-skills:grilling` skill. If it is not among the available skills, stop and ask the user to install it:
 `claude plugin install mattpocock-skills@claude-plugins-official`.
 
+## Asking questions
+
+When a step runs grilling or asks for an "ok" and `AskUserQuestion` is in your tool list, ask through it; otherwise use the text format of `mattpocock-skills:grilling`.
+
+- Tabs only for questions with clear options; open-ended questions are asked as text.
+- A round of more than 4 questions goes in batches of 4 in dependency order; recompute the frontier after each batch.
+- Recommended option first, labelled "(Recommended)".
+- A tab question is self-contained: everything needed to decide (list, table, diff) is inside the question text, long material in the option `preview` (single-select only; in multi-select all of it goes into the question text). Text before the call is not shown to the user. This covers "ok" gates too.
+
 ## Process
 
 1. **Feature.** Get the feature name. Propose a kebab-case folder name and ask for confirmation. If `docs/<feature>/spec.md` already exists, work with it: read it and continue from step 3.
