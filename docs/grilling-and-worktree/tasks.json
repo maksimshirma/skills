@@ -1,0 +1,71 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Tab rule in grilling skills",
+      "slice": "001-grilling-tabs.md",
+      "goal": "Add a paragraph to spec-write, spec-slice and spec-tasks: grilling questions with clear options are asked via AskUserQuestion when it is in the tool list.",
+      "criteria": [
+        "Each of the three SKILL.md files states the tab rule where it calls grilling",
+        "Each states the text fallback when AskUserQuestion is not in the tool list",
+        "Each states batches of 4 in dependency order, recommended option first with (Recommended)",
+        "Each states that open-ended questions are asked as text",
+        "Each states that tab questions, ok gates included, carry their material inside the question or preview, not in text before the call; multi-select has no preview, so material goes into the question text"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T2",
+      "title": "Write spec-branch skill",
+      "slice": "002-spec-branch-skill.md",
+      "goal": "Create skills/spec-driven/spec-branch/SKILL.md implementing the steps of slice 002.",
+      "criteria": [
+        "skills/spec-driven/spec-branch/SKILL.md exists with the steps from the slice",
+        "A spec-check FAIL on spec, slices or tasks stops the skill before any git change",
+        "Nothing changes before the user's ok; the ok question itself contains branch, path, files and commit message",
+        "Branch is created from the detected default branch with feat/ or chore/ prefix by spec Type",
+        "Worktree is ../<repo>-<feature> via git worktree add -b; the first commit is docs(<feature>): add spec, slices and tasks with only docs/<feature>/",
+        "docs/<feature>/ is moved, so it is gone from the main checkout",
+        "Existing branch, worktree or already committed docs/<feature>/ stops the skill with a question",
+        "The skill tells the worktree path and does not switch the session"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T3",
+      "title": "mark-tasks branch warning",
+      "slice": "003-pipeline-integration.md",
+      "goal": "mark-tasks warns once in the Overview step when the current branch is not the feature branch.",
+      "criteria": [
+        "mark-tasks derives the expected branch from the spec Type: feat/<feature> or chore/<feature>",
+        "The warning is shown once in Overview, before the first pick",
+        "The warning does not block work"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T2"
+      ]
+    },
+    {
+      "id": "T4",
+      "title": "Register and release",
+      "slice": "003-pipeline-integration.md",
+      "goal": "Register spec-branch in the plugin and README, bump version to 0.2.0, add a CHANGELOG entry.",
+      "criteria": [
+        "spec-branch is listed in .claude-plugin/plugin.json skills",
+        "README spec-driven section lists spec-branch in the skills table and the pipeline line",
+        "version in plugin.json is 0.2.0",
+        "CHANGELOG.md has an entry covering the tab rule and spec-branch",
+        "claude plugin validate . passes"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1",
+        "T2",
+        "T3"
+      ]
+    }
+  ]
+}
