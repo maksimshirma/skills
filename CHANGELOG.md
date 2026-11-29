@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- create-structure: every `obsidian create` call runs with a 5 s timeout. The CLI hangs intermittently after creating a note, so a timeout is not a failure: kill the call, continue, then rerun `plan.mjs` and create what is still missing (up to 3 rounds). No loop without a timeout.
+
 ## 0.3.1
 
 - create-structure: every `obsidian create` call runs with a timeout; on a timeout or error stop and rerun `plan.mjs` to create only what is still missing, no unbounded or background loops.
