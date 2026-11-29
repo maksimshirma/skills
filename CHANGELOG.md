@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Removed the skill find-week (added in 0.4.0): the model resolves the week of a date on its own, the skill was not needed.
+
 ## 0.4.0
 
 - New skill find-week in set `planning`: finds the planning week of a date or a phrase ("Thursday next week") and returns `year`, `quarter`, `week`. The week rule is shared with create-structure (Monday rule, 13 or 14 weeks per quarter); before 04:00 local time "today" is still the previous day. Node script with `today` and `--date` modes, no vault access.
