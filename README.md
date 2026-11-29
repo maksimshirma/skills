@@ -5,7 +5,7 @@ Claude Code plugin with personal agent skills, grouped into sets by topic. Each 
 | Set | Topic |
 |---|---|
 | [spec-driven](#spec-driven) | Deliberate feature work: spec -> slices -> tasks -> execution, every decision made by the user |
-| [planning](#planning) | Personal planning in an Obsidian vault: year / quarter / week structure from your templates, and finding the week of a date |
+| [planning](#planning) | Personal planning in an Obsidian vault: year / quarter / week structure from your templates |
 
 ## Install
 
@@ -81,12 +81,11 @@ node skills/spec-driven/spec-check/scripts/check.mjs docs/<feature>/spec.md docs
 
 ## planning
 
-Skills for planning notes in an Obsidian vault. The agent creates the structure and locates weeks only; filling the notes is up to you.
+Skills for planning notes in an Obsidian vault. The agent creates the structure only; filling the notes is up to you.
 
 | Skill | What it does |
 |---|---|
 | `create-structure` | Creates a year (`<planningDir>/<YYYY>/plan.md`, `q<N>/q<N>.md`, `q<N>/w<K>.md`) or adds the missing notes of an existing year, from your templates, through the Obsidian CLI |
-| `find-week` | Finds the week a date or a phrase like "Thursday next week" falls into and returns `year`, `quarter`, `week`; takes the 04:00 day boundary into account, touches no notes |
 
 Requirements: Obsidian 1.12+ with Settings -> General -> Command line interface on and the app running; Node.
 
@@ -107,12 +106,4 @@ Planner script (read-only, prints JSON) and its tests:
 ```bash
 node skills/planning/create-structure/scripts/plan.mjs <YYYY>
 node --test skills/planning/create-structure/scripts/plan.test.mjs
-```
-
-find-week needs only Node (no vault, no config). Script modes and tests:
-
-```bash
-node skills/planning/find-week/scripts/find-week.mjs today
-node skills/planning/find-week/scripts/find-week.mjs --date 2026-12-03
-node --test skills/planning/find-week/scripts/*.test.mjs
 ```
