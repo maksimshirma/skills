@@ -1,0 +1,108 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Week of a date",
+      "slice": "001-week-calculation.md",
+      "goal": "Add a pure function weekOf(date) in skills/planning/find-week/scripts/week.mjs that returns { year, quarter, week } by the Monday rule, importing quarterWeeks from create-structure/scripts/plan.mjs.",
+      "criteria": [
+        "3.12.2026 gives 2026 q4 w9",
+        "1.01.2027 gives 2026 q4 w13",
+        "4.01.2027 gives 2027 q1 w1",
+        "4.10.2024 gives 2024 q3 w14",
+        "The week rule is imported from plan.mjs, not duplicated",
+        "Tests in week.test.mjs are green via node --test"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T2",
+      "title": "Phrase resolution rules for the agent",
+      "slice": "001-week-calculation.md",
+      "goal": "Create skills/planning/find-week/SKILL.md (frontmatter and one section) with the phrase to exact date table from slice 001, all counted from the output of the today mode.",
+      "criteria": [
+        "Every row of the slice table is in SKILL.md: exact date, today/tomorrow/day after tomorrow/yesterday, bare weekday, this week + weekday, next week + weekday",
+        "A date without a year gets the year of today; other references are resolved to an exact date by the agent or asked from the user",
+        "Sunday 29.11.2026 and 'Thursday next week' resolve to 2026-12-03, which gives w9",
+        "A bare weekday equal to today resolves to today",
+        "A request at 01:30 saying 'tomorrow' is counted from the shifted today",
+        "Past dates and weeks are allowed"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1"
+      ]
+    },
+    {
+      "id": "T3",
+      "title": "CLI skeleton and today mode",
+      "slice": "002-script-interface.md",
+      "goal": "Create skills/planning/find-week/scripts/find-week.mjs with argument parsing, the error path and the today mode printing the local date shifted back by 4 hours.",
+      "criteria": [
+        "today --now 2026-11-28T01:30 prints 2026-11-27 fri",
+        "today --now 2026-11-29T12:00 prints 2026-11-29 sun",
+        "Without --now the local clock is used",
+        "A bad --now or an unknown argument: exit 1, message on stderr, empty stdout",
+        "The script reads and writes no vault files",
+        "Tests are green via node --test"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T4",
+      "title": "--date mode",
+      "slice": "002-script-interface.md",
+      "goal": "Add the --date YYYY-MM-DD mode to find-week.mjs that prints year, quarter and week using weekOf from T1.",
+      "criteria": [
+        "--date 2026-12-03 prints exactly the lines 'year: 2026', 'quarter: 4', 'week: 9' and nothing else",
+        "stdout contains no path or note name",
+        "An invalid or unparsable date such as 2026-11-31: exit 1, message on stderr, empty stdout",
+        "Tests are green via node --test"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1",
+        "T3"
+      ]
+    },
+    {
+      "id": "T5",
+      "title": "Finish SKILL.md",
+      "slice": "003-skill-packaging.md",
+      "goal": "Complete skills/planning/find-week/SKILL.md created in T2: requirements, the workflow today, resolve the phrase, --date, report, both script modes, error handling.",
+      "criteria": [
+        "SKILL.md has frontmatter name find-week and a description that triggers on requests to find the week of a date or weekday",
+        "SKILL.md documents today [--now] and --date with exit codes and the three-line output",
+        "SKILL.md says the skill returns only year, quarter and week and never writes notes",
+        "An invalid date is reported to the user and an unclear time reference is asked from the user",
+        "The script is referenced as scripts/find-week.mjs next to SKILL.md",
+        "The text is in English"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T2",
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "id": "T6",
+      "title": "Register and release",
+      "slice": "003-skill-packaging.md",
+      "goal": "Add the skill to plugin.json, extend the README planning section, bump the version to 0.4.0 and add a CHANGELOG entry.",
+      "criteria": [
+        "./skills/planning/find-week is in the skills list of .claude-plugin/plugin.json",
+        "The README planning section lists find-week",
+        "version in plugin.json is 0.4.0 and CHANGELOG.md has a 0.4.0 entry",
+        "claude plugin validate . passes",
+        "node --test is green"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T5"
+      ]
+    }
+  ]
+}
