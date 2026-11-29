@@ -1,0 +1,128 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Planner script: config loading",
+      "slice": "001-config-and-templates.md",
+      "goal": "Add the dependency-free Node script `plan.mjs` that reads `.planning.json` from the vault root and resolves settings.",
+      "criteria": [
+        "Without `.planning.json` the defaults are used: planningDir `Planning`, templatesDir `_resources/templates`, templates year-plan / quarter-plan / week-plan.",
+        "With `.planning.json`, planningDir, templatesDir and template names are taken from it, per key; omitted keys keep their defaults.",
+        "A malformed `.planning.json` (invalid JSON or wrong key types) makes the script exit with an error; nothing is created and defaults are not substituted silently."
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T2",
+      "title": "Planner script: template lookup",
+      "slice": "001-config-and-templates.md",
+      "goal": "Resolve the template file for each note kind and fall back to an empty note with a warning.",
+      "criteria": [
+        "Template file is `<templatesDir>/<name>.md` relative to the vault root.",
+        "A missing template file or missing templatesDir gives an empty note and the warning `No template <templatesDir>/<name>.md: <path> created empty, add a template`."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1"
+      ]
+    },
+    {
+      "id": "T3",
+      "title": "Planner script: placeholder substitution",
+      "slice": "005-placeholders.md",
+      "goal": "Replace the four placeholders in template text by the values of the note kind.",
+      "criteria": [
+        "`{{year}}`, `{{quarter}}`, `{{week}}` and `{{quarters}}` are replaced in every created note where they are available: year `{{year}}`, `{{quarters}}`; quarter adds `{{quarter}}`; week adds `{{week}}`.",
+        "`{{quarters}}` becomes the four lines `  - \"[[q1]]\"` ... `  - \"[[q4]]\"`.",
+        "Text outside placeholders is unchanged.",
+        "An unavailable placeholder stays in the note and gives the warning `placeholder {{week}} not replaced in <path>`."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T2"
+      ]
+    },
+    {
+      "id": "T4",
+      "title": "Planner script: year note list and weeks",
+      "slice": "002-structure-generation.md",
+      "goal": "Validate the year and compute all notes of the year with paths and weeks.",
+      "criteria": [
+        "A four-digit integer year is accepted, past years included; other input is a script error.",
+        "A year yields `<planningDir>/<YYYY>/plan.md`, four `q<N>/q<N>.md` and a `w<K>.md` per Monday of each quarter.",
+        "A week starts on Monday and belongs to the quarter containing its Monday; w1 is the first week whose Monday is on or after the 1st day of the quarter.",
+        "For 2027, q1 has weeks w1 (04.01) to w13 (29.03); a week crossing a quarter border exists in one quarter only."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1"
+      ]
+    },
+    {
+      "id": "T5",
+      "title": "Planner script: existing notes and JSON output",
+      "slice": "002-structure-generation.md",
+      "goal": "Detect existing notes by read-only fs access and output only the missing ones plus the skipped list.",
+      "criteria": [
+        "Existing notes are detected with read-only fs access; no file is written, touched or overwritten by the script.",
+        "The JSON lists the missing notes (path, text after substitution) and the skipped existing notes, plus warnings.",
+        "A run on a complete year outputs no missing notes and lists all notes as skipped.",
+        "A run on a year missing some notes outputs exactly the missing ones."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "id": "T6",
+      "title": "Verify Obsidian CLI behaviour",
+      "slice": "003-obsidian-integration.md",
+      "goal": "On the real Obsidian CLI (enabled via Settings -> General -> Command line interface) check the commands the skill relies on and record the result in slice 003.",
+      "criteria": [
+        "`obsidian create path=<folder/note.md> content=<text>` creates missing parent folders; if not, the question is reopened in the spec (a custom plugin may be needed).",
+        "`content=` with `\\n` produces a multi-line note.",
+        "`create` without `overwrite` does not replace an existing note.",
+        "The exact non-modifying availability command is fixed (candidate: `obsidian vault=<name> files folder=<planningDir> total`) together with the error shown when the CLI is unavailable.",
+        "Results are written into slice 003."
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T7",
+      "title": "SKILL.md: procedure",
+      "slice": "003-obsidian-integration.md",
+      "goal": "Write `skills/planning/create-structure/SKILL.md` with the run procedure and the report.",
+      "criteria": [
+        "The procedure finds the vault root (nearest ancestor with `.obsidian`), uses the folder name as the CLI vault name and stops with a report when none is found.",
+        "Before creating, the CLI availability command from T6 is run; if unavailable nothing is created and the message names Settings -> General -> Command line interface, Obsidian 1.12+ and the running app.",
+        "Every note is created through the Obsidian CLI; the agent writes no vault files directly and never passes `overwrite`.",
+        "The final report has three blocks: `Created (N)`, `Skipped, already exist (N)`, `Warnings`; week paths are collapsed into a range (`q1/w1..w13`)."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T5",
+        "T6"
+      ]
+    },
+    {
+      "id": "T8",
+      "title": "Register and release the skill",
+      "slice": "004-skill-packaging.md",
+      "goal": "Register `create-structure` in the plugin, document it and release version 0.3.0.",
+      "criteria": [
+        "`./skills/planning/create-structure` is listed in `skills` of `.claude-plugin/plugin.json`; the README sets table has a `planning` row with its own section.",
+        "`version` in `plugin.json` is 0.3.0 and `CHANGELOG.md` has an entry.",
+        "SKILL.md describes `.planning.json` keys, the placeholders and the Obsidian CLI requirement.",
+        "`claude plugin validate .` passes."
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T7"
+      ]
+    }
+  ]
+}
