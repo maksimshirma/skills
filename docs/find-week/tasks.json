@@ -99,7 +99,7 @@
         "claude plugin validate . passes",
         "node --test is green"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T5"
       ]

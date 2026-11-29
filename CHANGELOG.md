@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- New skill find-week in set `planning`: finds the planning week of a date or a phrase ("Thursday next week") and returns `year`, `quarter`, `week`. The week rule is shared with create-structure (Monday rule, 13 or 14 weeks per quarter); before 04:00 local time "today" is still the previous day. Node script with `today` and `--date` modes, no vault access.
+
 ## 0.3.2
 
 - create-structure: every `obsidian create` call runs with a 5 s timeout. The CLI hangs intermittently after creating a note, so a timeout is not a failure: kill the call, continue, then rerun `plan.mjs` and create what is still missing (up to 3 rounds). No loop without a timeout.
