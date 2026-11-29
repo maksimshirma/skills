@@ -1,7 +1,7 @@
 {
   "name": "maksimshirma-skills",
-  "version": "0.2.0",
-  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> branch -> execution, every decision made by the user.",
+  "version": "0.3.0",
+  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> branch -> execution, every decision made by the user. planning: planning structure of a year in an Obsidian vault.",
   "author": {
     "name": "Maksim Shirma"
   },
@@ -11,7 +11,9 @@
     "spec",
     "slices",
     "tasks",
-    "workflow"
+    "workflow",
+    "planning",
+    "obsidian"
   ],
   "skills": [
     "./skills/spec-driven/spec-write",
@@ -19,6 +21,7 @@
     "./skills/spec-driven/spec-slice",
     "./skills/spec-driven/spec-tasks",
     "./skills/spec-driven/spec-branch",
-    "./skills/spec-driven/mark-tasks"
+    "./skills/spec-driven/mark-tasks",
+    "./skills/planning/create-structure"
   ]
 }

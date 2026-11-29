@@ -5,6 +5,7 @@ Claude Code plugin with personal agent skills, grouped into sets by topic. Each 
 | Set | Topic |
 |---|---|
 | [spec-driven](#spec-driven) | Deliberate feature work: spec -> slices -> tasks -> execution, every decision made by the user |
+| [planning](#planning) | Personal planning in an Obsidian vault: year / quarter / week structure from your templates |
 
 ## Install
 
@@ -76,4 +77,33 @@ Running the check script:
 
 ```bash
 node skills/spec-driven/spec-check/scripts/check.mjs docs/<feature>/spec.md docs/<feature>/slices/*.md docs/<feature>/tasks.json
+```
+
+## planning
+
+Skills for planning notes in an Obsidian vault. The agent creates the structure only; filling the notes is up to you.
+
+| Skill | What it does |
+|---|---|
+| `create-structure` | Creates a year (`<planningDir>/<YYYY>/plan.md`, `q<N>/q<N>.md`, `q<N>/w<K>.md`) or adds the missing notes of an existing year, from your templates, through the Obsidian CLI |
+
+Requirements: Obsidian 1.12+ with Settings -> General -> Command line interface on and the app running; Node.
+
+Optional `.planning.json` in the vault root (all keys optional):
+
+```json
+{
+  "planningDir": "Planning",
+  "templatesDir": "_resources/templates",
+  "templates": { "year": "year-plan", "quarter": "quarter-plan", "week": "week-plan" }
+}
+```
+
+Placeholders replaced in templates: `{{year}}` (`2027`), `{{quarter}}` (`q1`), `{{week}}` (`w1`), `{{quarters}}` (four YAML list lines with `[[q1]]`..`[[q4]]`). A missing template gives an empty note and a warning. Existing notes are never touched.
+
+Planner script (read-only, prints JSON) and its tests:
+
+```bash
+node skills/planning/create-structure/scripts/plan.mjs <YYYY>
+node --test skills/planning/create-structure/scripts/plan.test.mjs
 ```

@@ -10,7 +10,7 @@
         "With `.planning.json`, planningDir, templatesDir and template names are taken from it, per key; omitted keys keep their defaults.",
         "A malformed `.planning.json` (invalid JSON or wrong key types) makes the script exit with an error; nothing is created and defaults are not substituted silently."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": []
     },
     {
@@ -22,7 +22,7 @@
         "Template file is `<templatesDir>/<name>.md` relative to the vault root.",
         "A missing template file or missing templatesDir gives an empty note and the warning `No template <templatesDir>/<name>.md: <path> created empty, add a template`."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1"
       ]
@@ -38,7 +38,7 @@
         "Text outside placeholders is unchanged.",
         "An unavailable placeholder stays in the note and gives the warning `placeholder {{week}} not replaced in <path>`."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T2"
       ]
@@ -54,7 +54,7 @@
         "A week starts on Monday and belongs to the quarter containing its Monday; w1 is the first week whose Monday is on or after the 1st day of the quarter.",
         "For 2027, q1 has weeks w1 (04.01) to w13 (29.03); a week crossing a quarter border exists in one quarter only."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1"
       ]
@@ -70,7 +70,7 @@
         "A run on a complete year outputs no missing notes and lists all notes as skipped.",
         "A run on a year missing some notes outputs exactly the missing ones."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T3",
         "T4"
@@ -88,7 +88,7 @@
         "The exact non-modifying availability command is fixed (candidate: `obsidian vault=<name> files folder=<planningDir> total`) together with the error shown when the CLI is unavailable.",
         "Results are written into slice 003."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": []
     },
     {
@@ -102,7 +102,7 @@
         "Every note is created through the Obsidian CLI; the agent writes no vault files directly and never passes `overwrite`.",
         "The final report has three blocks: `Created (N)`, `Skipped, already exist (N)`, `Warnings`; week paths are collapsed into a range (`q1/w1..w13`)."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T5",
         "T6"
@@ -119,7 +119,7 @@
         "SKILL.md describes `.planning.json` keys, the placeholders and the Obsidian CLI requirement.",
         "`claude plugin validate .` passes."
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T7"
       ]
