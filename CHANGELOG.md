@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- create-structure: every `obsidian create` call runs with a timeout; on a timeout or error stop and rerun `plan.mjs` to create only what is still missing, no unbounded or background loops.
+
 ## 0.3.0
 
 - New set `planning` with the skill create-structure: creates the planning structure of a year (year note, four quarter notes, a week note per Monday) or adds the missing notes to an existing year. Templates and their names come from `.planning.json` (`templatesDir`, `templates`, `planningDir`), placeholders `{{year}}`, `{{quarter}}`, `{{week}}`, `{{quarters}}` are replaced, notes are created through the Obsidian CLI (1.12+).
