@@ -29,7 +29,7 @@
         "A request at 01:30 saying 'tomorrow' is counted from the shifted today",
         "Past dates and weeks are allowed"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1"
       ]
@@ -80,7 +80,7 @@
         "The script is referenced as scripts/find-week.mjs next to SKILL.md",
         "The text is in English"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T2",
         "T3",
