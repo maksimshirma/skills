@@ -3,7 +3,7 @@ name: spec-branch
 description: Put a feature's planning files into their own branch and worktree — create a branch from the default branch, a worktree next to the repo, move `docs/<feature>/` there and make it the first commit. Step between spec-tasks and mark-tasks of the pipeline spec-write -> spec-check -> spec-slice -> spec-tasks -> spec-branch -> mark-tasks. Use when the user asks to start a feature branch or worktree for a spec, or to commit the spec, slices and tasks.
 ---
 
-Step between `spec-tasks` and `mark-tasks`. Input: `docs/<feature>/` with `spec.md`, `slices/`, `tasks.json`. Output: branch `feat/<feature>` in a worktree whose first commit holds only `docs/<feature>/`.
+Step between `spec-tasks` and `mark-tasks`. Input: `docs/<feature>/` with `spec.md`, `slices/`, `cases/` (when the slices have numbered criteria), `tasks.json`. Output: branch `feat/<feature>` in a worktree whose first commit holds only `docs/<feature>/`.
 
 If `<feature>` is not named, ask (suggest the folders under `docs/` that have a `tasks.json`).
 
@@ -13,7 +13,7 @@ When a step asks for an "ok" and `AskUserQuestion` is in your tool list, ask thr
 
 ## Process
 
-1. **Gate.** Run `spec-check` on `docs/<feature>/spec.md`, `slices/*.md` and `tasks.json`. Any FAIL: stop and suggest going back to the stage that owns the file. Make no git changes.
+1. **Gate.** Run `spec-check` on `docs/<feature>/spec.md`, `slices/*.md`, `cases/*.md` (when it exists) and `tasks.json`. Any FAIL: stop and suggest going back to the stage that owns the file. Make no git changes.
 2. **Base branch.** Detect the default branch: `git symbolic-ref --short refs/remotes/origin/HEAD`, else `master`, else `main`. Not detected: ask.
 3. **Names.** Read the spec "Type". Branch: `feat/<feature>` for `feature`, `chore/<feature>` for `tech-debt`. Worktree: `../<repo>-<feature>`, `<repo>` is the basename of the git root folder.
 4. **Conflicts.** Stop and ask, never overwrite, if: the branch exists (`git rev-parse --verify`), the worktree path exists or is registered (`git worktree list`), or `git ls-files docs/<feature>` is not empty (already committed).
