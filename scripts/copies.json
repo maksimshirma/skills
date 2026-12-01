@@ -1,0 +1,11 @@
+{
+  "check.mjs": [
+    "skills/spec-driven/spec-check",
+    "skills/spec-driven/spec-cases",
+    "skills/implementation/mark-tasks"
+  ],
+  "retro-log.mjs": [
+    "skills/retro/retro",
+    "skills/retro/retro-capture"
+  ]
+}
