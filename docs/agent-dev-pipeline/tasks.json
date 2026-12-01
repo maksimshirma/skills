@@ -12,7 +12,7 @@
         "skills/spec-driven/spec-check/scripts/check.mjs is an identical copy and spec-check still runs",
         "`node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": []
     },
     {
@@ -26,7 +26,7 @@
         "the test fails when a script mentions an agent-specific path or variable (e.g. ~/.claude)",
         "a skill folder copied alone into a temp dir runs its script"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1"
       ]
@@ -44,7 +44,7 @@
         "writes only append; existing files are never truncated or rewritten",
         "tests pass"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T2"
       ]
@@ -63,7 +63,7 @@
         "everything in pending counts as processed",
         "tests cover the above"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T3"
       ]
@@ -80,7 +80,7 @@
         "tags prints the project's tags with counts",
         "tests pass"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T3"
       ]
@@ -98,7 +98,7 @@
         "exit codes: 0 ok, 2 invalid input, 3 foreign pending",
         "tests pass"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T4",
         "T5"
@@ -120,7 +120,7 @@
         "works on a project without this plugin's other skills",
         "retro-log.mjs copy is in the skill and listed in the manifest; `node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T6"
       ]
@@ -139,7 +139,7 @@
         "a return between stages is logged with stage and caughtStage",
         "works without this plugin's other skills; retro-log.mjs copy is in the skill and listed in the manifest; `node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T5"
       ]
@@ -155,7 +155,7 @@
         "CHANGELOG entry and version bump in plugin.json",
         "`claude plugin validate .` passes"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T7",
         "T8"
@@ -171,7 +171,7 @@
         "README spec-check row is updated",
         "skills that refer to the gate still point to a working one"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1"
       ]
@@ -187,7 +187,7 @@
         "output: PASS or FAIL, one line per finding `<artifact>:<place> — <problem>. <what to do>.`, last line `isolation: yes` or `isolation: no`",
         "a review without isolation is marked in its report"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T10"
       ]
@@ -202,7 +202,7 @@
         "spec-slice SKILL.md tells to number them",
         "spec-check passes on a slice with numbered criteria"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": []
     },
     {
@@ -218,7 +218,7 @@
         "cases are required only for features with a cases/ folder or numbered AC<n> criteria; existing features pass unchanged",
         "`node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T1",
         "T12"
@@ -235,7 +235,7 @@
         "features without cases pass unchanged",
         "`node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13"
       ]
@@ -251,7 +251,7 @@
         "entry gate: the slice has PASS; exit gate: spec-check on the cases file",
         "check.mjs copy is in the skill and listed in the manifest"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13"
       ]
@@ -266,7 +266,7 @@
         "clean context, fallback and output format of slice 004",
         "reviews the cases against the slice criteria and the spec"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13",
         "T11"
@@ -283,7 +283,7 @@
         "the entry gate of spec-tasks requires PASS of the cases when the feature has them",
         "the spec-driven README pipeline line is updated"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T14",
         "T15"
@@ -299,7 +299,7 @@
         "an absent or empty file passes",
         "`node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13"
       ]
@@ -314,7 +314,7 @@
         "it states the return rule: stop, log, the user confirms, fix the earlier artifact and re-gate, stale.txt, tasks back to todo",
         "it states how dependents are found: the chain spec, slices, cases, tasks, tests and code, docs plus references; the user confirms the list"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T18"
       ]
@@ -330,7 +330,7 @@
         "CHANGELOG entry and version bump",
         "`claude plugin validate .` passes"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T11",
         "T15",
@@ -349,7 +349,7 @@
         "a return to todo from any status is allowed",
         "`node --test` passes and the copies are synced"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T14",
         "T18"
@@ -370,7 +370,7 @@
         "resumes from statuses and gate results, not chat memory",
         "it calls the phase skills"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T21"
       ]
@@ -385,7 +385,7 @@
         "runs the tests and reports that they fail",
         "changes nothing outside the task"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13"
       ]
@@ -400,7 +400,7 @@
         "clean context, fallback and output format of slice 004",
         "compares tests with cases: covers, given, steps, expected, level"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T23",
         "T11"
@@ -416,7 +416,7 @@
         "runs the project's checks",
         "changes nothing outside the slice"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T13"
       ]
@@ -431,7 +431,7 @@
         "clean context, fallback and output format of slice 004",
         "checks the code against the slice and the task criteria"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T25",
         "T11"
@@ -448,7 +448,7 @@
         "CHANGELOG entry and version bump",
         "`claude plugin validate .` passes"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T22",
         "T23",
@@ -467,7 +467,7 @@
         "asks the user when there are no conventions; creates no files in docs/<feature>/",
         "stops for the user's ok after the documentation"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T27"
       ]
@@ -482,7 +482,7 @@
         "clean context, fallback and output format of slice 004",
         "checks that the documentation matches the code"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T28",
         "T11"
@@ -501,7 +501,7 @@
         "a code defect goes back to Implementation, a spec defect to Specification",
         "suggests starting retro"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T29"
       ]
@@ -517,7 +517,7 @@
         "CHANGELOG entry and version bump",
         "`claude plugin validate .` passes"
       ],
-      "status": "todo",
+      "status": "done",
       "dependsOn": [
         "T28",
         "T29",
