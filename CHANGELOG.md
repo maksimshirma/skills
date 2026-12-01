@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.0
+
+- New set `confirmation`: `write-docs` (updates the project's own documentation by its conventions, then the user's ok), `review-docs` (clean-context review against the code) and `review-feature` (full review in a clean context; the report cites the spec provision and the evidence for every check, so the user can verify it).
+
+## 0.7.0
+
+- New set `implementation`. `mark-tasks` moved there from `spec-driven` (the skill name is unchanged) and became the orchestrator of a task cycle `todo -> tests -> test_review -> code -> code_review -> done`; the user's ok is needed after the test review and before `done`; tests must fail for the right reason before the code is written; a return to an earlier stage goes through `stale.txt`.
+- New skills `write-tests`, `review-tests`, `write-code`, `review-code`; both reviews run in a separate agent with a clean context.
+- Task statuses changed: `in_progress` and `review` are replaced by `tests`, `test_review`, `code`, `code_review` (existing `tasks.json` files with the old statuses must be updated).
+
+## 0.6.0
+
+- `spec-check` is now a script gate only; the semantic review moved to the new `spec-review`, run by a separate agent with a clean context (fallback: a new session, else a review in place marked `isolation: no`).
+- New skills `spec-cases` and `cases-review`: test cases of a slice in `cases/NNN-<aspect>.md` in a strict block format (`covers`, `level`, `given`, `steps`, `expected`), no size limits. Pipeline order: slice -> cases -> tasks -> branch.
+- Slice acceptance criteria are numbered `AC<n>`; `check.mjs` validates cases (format, coverage of every criterion, dangling references, per-level counts) and the optional task field `cases` (every case belongs to a task).
+- `check.mjs` fails while `docs/<feature>/stale.txt` is not empty (artifacts to re-check after a return to an earlier stage). README gets a "Pipeline stages" section with entry, exit and return rules.
+
+## 0.5.0
+
+- New set `retro`: `retro-capture` records a miss of the agent in a per-project append-only log, `retro` processes the log (root causes, check of earlier fixes, proposed fixes by priority) and applies approved fixes. Works with any agent and project; the log lives outside the repo under `$AGENT_RETRO_HOME` / XDG state dir.
+- New root `scripts/`: one source per script, copies inside skills (`copies.json`, `sync.mjs`), tests for equality of copies and for the absence of agent-specific paths in scripts. `check.mjs` embeds the section lists of the templates so every copy works alone.
+- New script `retro-log.mjs` (commands `add`, `tags`, `begin`, `run`, `prune`, `read`).
+
 ## 0.4.1
 
 - Removed the skill find-week (added in 0.4.0): the model resolves the week of a date on its own, the skill was not needed.

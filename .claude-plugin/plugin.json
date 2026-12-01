@@ -1,7 +1,7 @@
 {
   "name": "maksimshirma-skills",
-  "version": "0.4.1",
-  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> slices -> tasks -> branch -> execution, every decision made by the user. planning: planning structure of a year in an Obsidian vault.",
+  "version": "0.8.0",
+  "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: spec -> check -> review -> slices -> test cases -> tasks -> branch, every decision made by the user. implementation: tests -> test review -> code -> code review per task. confirmation: documentation, its review and a full review with a verifiable report. retro: retrospective over the log of an agent's recurring mistakes, any agent and any project. planning: planning structure of a year in an Obsidian vault.",
   "author": {
     "name": "Maksim Shirma"
   },
@@ -13,15 +13,29 @@
     "tasks",
     "workflow",
     "planning",
-    "obsidian"
+    "obsidian",
+    "retrospective",
+    "agent-mistakes"
   ],
   "skills": [
     "./skills/spec-driven/spec-write",
     "./skills/spec-driven/spec-check",
+    "./skills/spec-driven/spec-review",
     "./skills/spec-driven/spec-slice",
+    "./skills/spec-driven/spec-cases",
+    "./skills/spec-driven/cases-review",
     "./skills/spec-driven/spec-tasks",
     "./skills/spec-driven/spec-branch",
-    "./skills/spec-driven/mark-tasks",
-    "./skills/planning/create-structure"
+    "./skills/implementation/mark-tasks",
+    "./skills/implementation/write-tests",
+    "./skills/implementation/review-tests",
+    "./skills/implementation/write-code",
+    "./skills/implementation/review-code",
+    "./skills/planning/create-structure",
+    "./skills/retro/retro",
+    "./skills/retro/retro-capture",
+    "./skills/confirmation/write-docs",
+    "./skills/confirmation/review-docs",
+    "./skills/confirmation/review-feature"
   ]
 }
