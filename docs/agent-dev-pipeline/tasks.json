@@ -1,0 +1,528 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Root scripts and sync",
+      "slice": "001-scripts-copies.md",
+      "goal": "Move the source of check.mjs to the root scripts/ and add the copies manifest and the sync script.",
+      "criteria": [
+        "scripts/check.mjs exists and is the source of the gate script",
+        "scripts/copies.json maps each script to the skills that hold a copy",
+        "scripts/sync.mjs copies each source into its listed skills",
+        "skills/spec-driven/spec-check/scripts/check.mjs is an identical copy and spec-check still runs",
+        "`node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T2",
+      "title": "Tests for script copies",
+      "slice": "001-scripts-copies.md",
+      "goal": "Add the tests that guard the copies and keep scripts free of agent knowledge.",
+      "criteria": [
+        "every copy is byte-identical to its source; the test fails when one differs",
+        "the test fails when a skill that calls a script is missing from the manifest",
+        "the test fails when a script mentions an agent-specific path or variable (e.g. ~/.claude)",
+        "a skill folder copied alone into a temp dir runs its script"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1"
+      ]
+    },
+    {
+      "id": "T3",
+      "title": "retro-log storage core",
+      "slice": "002-retro-log.md",
+      "goal": "Create scripts/retro-log.mjs core: base path, project key, files, records and limits.",
+      "criteria": [
+        "base path: $AGENT_RETRO_HOME, else $XDG_STATE_HOME/agent-retro, else ~/.local/state/agent-retro (Windows %LOCALAPPDATA%\\agent-retro)",
+        "project key <slug>-<hash> from the normalized remote URL (ssh and https of one repo give one key), else from the git common dir; worktrees share a key",
+        "miss and retro-run records validate against the slice fields; ULID is generated without dependencies",
+        "a line over 4 KB (miss) or 64 KB (retro-run) is rejected",
+        "writes only append; existing files are never truncated or rewritten",
+        "tests pass"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T2"
+      ]
+    },
+    {
+      "id": "T4",
+      "title": "retro-log lifecycle",
+      "slice": "002-retro-log.md",
+      "goal": "Implement begin, run, prune and inheritance of a foreign pending in the storage layer.",
+      "criteria": [
+        "begin deletes sealed files whose retro-run is older than 180 days before anything else",
+        "begin renames open.jsonl to pending/<id>.jsonl and reports a foreign pending (id, start time, entry count) without taking it",
+        "inheriting renames the foreign pending to pending/<new-id>.inherited-<old-id>.jsonl",
+        "run appends the retro-run, merges inherited files and moves the file to sealed/",
+        "after inheritance the old retrospective's run fails with an explanation",
+        "everything in pending counts as processed",
+        "tests cover the above"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T3"
+      ]
+    },
+    {
+      "id": "T5",
+      "title": "retro-log add and tags",
+      "slice": "009-retro-log-cli.md",
+      "goal": "Add the commands add and tags with tag validation and exit codes.",
+      "criteria": [
+        "add takes --stage --source --kind --tags --summary --expected --caught-by [--caught-stage --ref] and appends a valid miss to open.jsonl",
+        "add rejects a tag that breaks the shape (more than 4 words, not lower-case words joined by -) and more than 5 tags, exit code 2",
+        "the reply of add lists the tags that are new for the project",
+        "tags prints the project's tags with counts",
+        "tests pass"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T3"
+      ]
+    },
+    {
+      "id": "T6",
+      "title": "retro-log begin, run, prune, read",
+      "slice": "009-retro-log-cli.md",
+      "goal": "Add the commands begin, run, prune and read with JSON output and exit codes.",
+      "criteria": [
+        "begin [--inherit] prints {retroId, expiredDeleted, foreignPending[]} and exits 3 on a foreign pending until repeated with --inherit",
+        "run reads the retro-run JSON on stdin and seals the cycle",
+        "prune deletes expired sealed files",
+        "read prints the pending misses and the earlier retro-run records; each earlier fix carries recurrences (misses after fixedAt with the same kind and all match tags)",
+        "exit codes: 0 ok, 2 invalid input, 3 foreign pending",
+        "tests pass"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T4",
+        "T5"
+      ]
+    },
+    {
+      "id": "T7",
+      "title": "Skill retro",
+      "slice": "003-retro-process.md",
+      "goal": "Write the skill retro in skills/retro/retro that processes the collected misses.",
+      "criteria": [
+        "SKILL.md describes: begin, read, group by root cause, recurrence check, proposals, the user's ok, apply, run, report",
+        "clusters are named by the agent in kebab-case, match is kind plus tags",
+        "fix priority: mechanical check, then skill or template, then prose; a new rule comes with a proposal to remove or merge outdated ones",
+        "fix targets are detected by known file names; the user is asked when nothing is found or the target is ambiguous",
+        "no file is changed without the user's ok; a retro-run is recorded after applying fixes",
+        "the report has the six sections of the slice and is not stored",
+        "an empty log: says so, shows deferred clusters, creates no pending and no retro-run",
+        "works on a project without this plugin's other skills",
+        "retro-log.mjs copy is in the skill and listed in the manifest; `node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T6"
+      ]
+    },
+    {
+      "id": "T8",
+      "title": "Skill retro-capture",
+      "slice": "010-retro-capture.md",
+      "goal": "Write the skill retro-capture in skills/retro/retro-capture that logs a miss when the agent misses.",
+      "criteria": [
+        "the description lists the triggers: user correction, a review returns work, a gate fails, a task is blocked or its status moves back, a spec gap is found later, the agent notices it broke a rule",
+        "the skill calls retro-log tags, then retro-log add, and never writes the log file",
+        "it explains the tag rule and how to pick kind and caughtBy",
+        "stage and caughtStage follow conventions found in the skills in use or instruction files, else spec, tests, implementation, docs; source is the active skill or manual",
+        "it logs without asking and shows one line `logged miss: <summary>`",
+        "a return between stages is logged with stage and caughtStage",
+        "works without this plugin's other skills; retro-log.mjs copy is in the skill and listed in the manifest; `node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T5"
+      ]
+    },
+    {
+      "id": "T9",
+      "title": "Release set retro",
+      "slice": "003-retro-process.md",
+      "goal": "Register the retro set and release it.",
+      "criteria": [
+        "plugin.json lists skills/retro/retro and skills/retro/retro-capture",
+        "README has the set in the sets table and its own section",
+        "CHANGELOG entry and version bump in plugin.json",
+        "`claude plugin validate .` passes"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T7",
+        "T8"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "spec-check as script gate",
+      "slice": "004-review-isolation.md",
+      "goal": "Remove the semantic review from spec-check.",
+      "criteria": [
+        "spec-check SKILL.md only runs the script and reports PASS or FAIL",
+        "README spec-check row is updated",
+        "skills that refer to the gate still point to a working one"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1"
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "Skill spec-review",
+      "slice": "004-review-isolation.md",
+      "goal": "Write spec-review: the semantic review of spec.md in a clean context.",
+      "criteria": [
+        "SKILL.md lists the inputs: the spec, its template, project instruction files; no work history",
+        "it requires a separate agent with a clean context (subagent, task, new session) and describes the fallback: ask the user for a new session, else review in place",
+        "output: PASS or FAIL, one line per finding `<artifact>:<place> — <problem>. <what to do>.`, last line `isolation: yes` or `isolation: no`",
+        "a review without isolation is marked in its report"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T10"
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "Numbered criteria in the slice template",
+      "slice": "005-test-cases.md",
+      "goal": "Number the acceptance criteria of slices as AC<n>.",
+      "criteria": [
+        "templates/slice.md numbers acceptance criteria as AC<n>",
+        "spec-slice SKILL.md tells to number them",
+        "spec-check passes on a slice with numbered criteria"
+      ],
+      "status": "done",
+      "dependsOn": []
+    },
+    {
+      "id": "T13",
+      "title": "Gate for test cases",
+      "slice": "005-test-cases.md",
+      "goal": "Teach check.mjs the file kind cases.",
+      "criteria": [
+        "cases/NNN-<aspect>.md is validated: heading `### TC-NNN-<k> <title>`, keys covers, level, given, steps, expected in this order, all required, level is unit, integration or e2e, ids unique",
+        "no line or char limit applies to cases",
+        "FAIL on a slice criterion AC<n> without a case and on a covers reference to a missing criterion",
+        "prints the number of cases per level",
+        "cases are required only for features with a cases/ folder or numbered AC<n> criteria; existing features pass unchanged",
+        "`node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T1",
+        "T12"
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "Field cases in tasks.json",
+      "slice": "005-test-cases.md",
+      "goal": "Add the field cases to the tasks.json schema and its gate.",
+      "criteria": [
+        "tasks.json accepts the field cases (a list of case ids)",
+        "FAIL when a case belongs to no task or a task references a missing case",
+        "features without cases pass unchanged",
+        "`node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13"
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "Skill spec-cases",
+      "slice": "005-test-cases.md",
+      "goal": "Write spec-cases: the agent proposes test cases per slice, the user approves.",
+      "criteria": [
+        "SKILL.md: the agent proposes cases per slice, nothing is written before the user's ok",
+        "a cases template with the strict block format",
+        "entry gate: the slice has PASS; exit gate: spec-check on the cases file",
+        "check.mjs copy is in the skill and listed in the manifest"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13"
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "Skill cases-review",
+      "slice": "005-test-cases.md",
+      "goal": "Write cases-review: the review of cases in a clean context.",
+      "criteria": [
+        "inputs: the slice, the cases file, the spec; no work history",
+        "clean context, fallback and output format of slice 004",
+        "reviews the cases against the slice criteria and the spec"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13",
+        "T11"
+      ]
+    },
+    {
+      "id": "T17",
+      "title": "spec-tasks with cases",
+      "slice": "005-test-cases.md",
+      "goal": "Make spec-tasks and spec-branch follow the order slice, cases, tasks, branch.",
+      "criteria": [
+        "spec-tasks fills the field cases of each task",
+        "the order slice -> cases -> tasks -> branch is stated in spec-tasks and spec-branch",
+        "the entry gate of spec-tasks requires PASS of the cases when the feature has them",
+        "the spec-driven README pipeline line is updated"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T14",
+        "T15"
+      ]
+    },
+    {
+      "id": "T18",
+      "title": "Gate for stale.txt",
+      "slice": "006-stage-borders.md",
+      "goal": "Make check.mjs FAIL while docs/<feature>/stale.txt is not empty.",
+      "criteria": [
+        "a non-empty stale.txt (one artifact per line) gives FAIL",
+        "an absent or empty file passes",
+        "`node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13"
+      ]
+    },
+    {
+      "id": "T19",
+      "title": "Stage borders in README",
+      "slice": "006-stage-borders.md",
+      "goal": "Record the borders of every stage and the return rule in one place.",
+      "criteria": [
+        "README has one section with entry, exit and return of every stage",
+        "it states the return rule: stop, log, the user confirms, fix the earlier artifact and re-gate, stale.txt, tasks back to todo",
+        "it states how dependents are found: the chain spec, slices, cases, tasks, tests and code, docs plus references; the user confirms the list"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T18"
+      ]
+    },
+    {
+      "id": "T20",
+      "title": "Release spec-driven additions",
+      "slice": "005-test-cases.md",
+      "goal": "Register spec-review, spec-cases and cases-review and release.",
+      "criteria": [
+        "plugin.json lists spec-review, spec-cases and cases-review",
+        "README spec-driven section is updated",
+        "CHANGELOG entry and version bump",
+        "`claude plugin validate .` passes"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T11",
+        "T15",
+        "T16",
+        "T17",
+        "T19"
+      ]
+    },
+    {
+      "id": "T21",
+      "title": "Task statuses in the gate",
+      "slice": "007-implementation-set.md",
+      "goal": "Replace the task statuses in check.mjs.",
+      "criteria": [
+        "check.mjs accepts todo, tests, test_review, code, code_review, done, blocked and rejects in_progress and review",
+        "a return to todo from any status is allowed",
+        "`node --test` passes and the copies are synced"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T14",
+        "T18"
+      ]
+    },
+    {
+      "id": "T22",
+      "title": "mark-tasks as orchestrator",
+      "slice": "007-implementation-set.md",
+      "goal": "Move mark-tasks to skills/implementation and rewrite it as the orchestrator of the task cycle.",
+      "criteria": [
+        "folder is skills/implementation/mark-tasks, the name stays mark-tasks, plugin.json path is updated",
+        "cycle todo, tests, test_review, code, code_review, done, with blocked",
+        "the slice gate runs before a task starts and a failing slice blocks it",
+        "the user's ok after test_review and before done",
+        "before code the tests run and must fail for the right reason",
+        "return handling: stop, the user confirms, fix the earlier artifact, re-gate, stale.txt, tasks to todo",
+        "resumes from statuses and gate results, not chat memory",
+        "it calls the phase skills"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T21"
+      ]
+    },
+    {
+      "id": "T23",
+      "title": "Skill write-tests",
+      "slice": "007-implementation-set.md",
+      "goal": "Write write-tests: tests from the task's cases.",
+      "criteria": [
+        "writes tests following covers, given, steps, expected and level of the task's cases",
+        "runs the tests and reports that they fail",
+        "changes nothing outside the task"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13"
+      ]
+    },
+    {
+      "id": "T24",
+      "title": "Skill review-tests",
+      "slice": "007-implementation-set.md",
+      "goal": "Write review-tests: the review of tests in a clean context.",
+      "criteria": [
+        "inputs: the slice, the cases, the tests diff; no work history",
+        "clean context, fallback and output format of slice 004",
+        "compares tests with cases: covers, given, steps, expected, level"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T23",
+        "T11"
+      ]
+    },
+    {
+      "id": "T25",
+      "title": "Skill write-code",
+      "slice": "007-implementation-set.md",
+      "goal": "Write write-code: code that makes the approved tests pass.",
+      "criteria": [
+        "writes code within the task's goal and criteria until the approved tests pass",
+        "runs the project's checks",
+        "changes nothing outside the slice"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T13"
+      ]
+    },
+    {
+      "id": "T26",
+      "title": "Skill review-code",
+      "slice": "007-implementation-set.md",
+      "goal": "Write review-code: the review of code in a clean context.",
+      "criteria": [
+        "inputs: the slice, the tests, the code diff, project instruction files; no work history",
+        "clean context, fallback and output format of slice 004",
+        "checks the code against the slice and the task criteria"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T25",
+        "T11"
+      ]
+    },
+    {
+      "id": "T27",
+      "title": "Release implementation set",
+      "slice": "007-implementation-set.md",
+      "goal": "Register the implementation set and release it.",
+      "criteria": [
+        "plugin.json lists mark-tasks (new path), write-tests, review-tests, write-code, review-code",
+        "README: the spec-driven pipeline line and an implementation section; a note that mark-tasks moved",
+        "CHANGELOG entry and version bump",
+        "`claude plugin validate .` passes"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T22",
+        "T23",
+        "T24",
+        "T25",
+        "T26"
+      ]
+    },
+    {
+      "id": "T28",
+      "title": "Skill write-docs",
+      "slice": "008-confirmation-set.md",
+      "goal": "Write write-docs in skills/confirmation: update the project's documentation.",
+      "criteria": [
+        "updates the project's own docs (README, docs, API, CHANGELOG, code comments) by the project's conventions",
+        "asks the user when there are no conventions; creates no files in docs/<feature>/",
+        "stops for the user's ok after the documentation"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T27"
+      ]
+    },
+    {
+      "id": "T29",
+      "title": "Skill review-docs",
+      "slice": "008-confirmation-set.md",
+      "goal": "Write review-docs: the review of documentation in a clean context.",
+      "criteria": [
+        "inputs: the documentation and the code; no work history",
+        "clean context, fallback and output format of slice 004",
+        "checks that the documentation matches the code"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T28",
+        "T11"
+      ]
+    },
+    {
+      "id": "T30",
+      "title": "Skill review-feature",
+      "slice": "008-confirmation-set.md",
+      "goal": "Write review-feature: the full review with a verifiable report.",
+      "criteria": [
+        "checks: every acceptance criterion met with evidence; every case has a test and tests are green; project checks green; documentation matches code; no stale.txt, no open questions, every task done; the diff holds nothing outside the slices",
+        "ends with a report of every check with its result and evidence as links to the spec provision and to the code (file:line), a test or a command output; a check without evidence counts as not done",
+        "clean context, fallback and output format of slice 004",
+        "the user's ok after the full review",
+        "a code defect goes back to Implementation, a spec defect to Specification",
+        "suggests starting retro"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T29"
+      ]
+    },
+    {
+      "id": "T31",
+      "title": "Release confirmation set",
+      "slice": "008-confirmation-set.md",
+      "goal": "Register the confirmation set and release it.",
+      "criteria": [
+        "plugin.json lists write-docs, review-docs, review-feature",
+        "README has a confirmation section and the whole pipeline",
+        "CHANGELOG entry and version bump",
+        "`claude plugin validate .` passes"
+      ],
+      "status": "done",
+      "dependsOn": [
+        "T28",
+        "T29",
+        "T30"
+      ]
+    }
+  ]
+}

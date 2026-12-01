@@ -1,6 +1,6 @@
 ---
 name: spec-write
-description: Create or refine a feature or tech-debt spec `docs/<feature>/spec.md` from the template. First stage of the pipeline spec-write -> spec-check -> spec-slice -> spec-tasks -> mark-tasks. Use when the user wants to start a new feature/tech-debt spec, write or edit spec.md, or says "write a spec", "start a feature".
+description: Create or refine a feature or tech-debt spec `docs/<feature>/spec.md` from the template. First stage of the pipeline spec-write -> spec-check -> spec-review -> spec-slice -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks. Use when the user wants to start a new feature/tech-debt spec, write or edit spec.md, or says "write a spec", "start a feature".
 ---
 
 First stage of the pipeline. Output: `docs/<feature>/spec.md` that passes `spec-check`. The agent decides nothing on the user's behalf: it proposes, asks, and writes down only what was confirmed.
@@ -39,7 +39,8 @@ When a step runs grilling or asks for an "ok" and `AskUserQuestion` is in your t
    Repeat until "Open questions" is empty.
 6. **Cleanup.** Remove all template comments. Leave "Slices" empty: `spec-slice` fills it.
 7. **Check.** Run `spec-check` on `docs/<feature>/spec.md`. On FAIL show the reasons and propose fixes; edit only with consent. Over the limit: propose what to move into future slices or cut from scope; the user decides.
-8. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-slice`. No PASS and no "ok" means no next stage.
+8. **Review.** After PASS run `spec-review` (a separate agent with a clean context). FAIL: show the findings, fix the spec with the user's consent, run `spec-check` and `spec-review` again.
+9. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-slice`. No PASS, no review PASS and no "ok" means no next stage.
 
 ## Rules
 

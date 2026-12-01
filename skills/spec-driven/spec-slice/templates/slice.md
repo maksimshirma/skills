@@ -52,8 +52,8 @@ Questions are closed via grilling, answers move to "Decisions".
 ## Acceptance criteria
 
 <!--
-Verifiable statements for this aspect. Format: `- [ ] <statement>`.
-They derive from spec.md criteria and refine them.
+Verifiable statements for this aspect. Format: `- [ ] AC<n>: <statement>`, numbered AC1, AC2... within the slice.
+They derive from spec.md criteria and refine them. Test cases point at these numbers (`covers: AC<n>`).
 -->
 
 ## Tasks
