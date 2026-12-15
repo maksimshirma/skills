@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- New plugin hook (`hooks/hooks.json`, `UserPromptSubmit`): `hooks/retro-remind.mjs` injects a one-line reminder to invoke `retro-capture` on every user message inside a git repository. The skill description alone proved not salient enough: the agent did not call the capture during work, so misses went unlogged.
+
 ## 0.9.0
 
 - The spec is now one vertical behaviour: a single user-visible capability that flows through all layers of the app and can be observed in the running one. Slices are gone — the skill `spec-slice`, the `slices/` and `cases/` folders and the task field `slice` are removed; several behaviours mean several features.

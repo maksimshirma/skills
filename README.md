@@ -147,8 +147,10 @@ Skills that make an agent's recurring mistakes visible and fix their causes. The
 
 | Skill | What it does |
 |---|---|
-| `retro-capture` | Records one miss in the project's log. Its description makes the agent call it when the user corrects the agent, a review or a gate sends work back, a task is blocked, a spec gap is found or a rule was broken |
+| `retro-capture` | Records one miss in the project's log. The agent calls it when the user corrects the agent, a review or a gate sends work back, a task is blocked, a spec gap is found or a rule was broken |
 | `retro` | Retrospective on request: reads the new misses, groups them by root cause, checks whether earlier fixes held, proposes fixes (a mechanical check first, then a skill or template, then prose in an instruction file) and applies the approved ones. The report is shown in chat |
+
+The plugin ships a `UserPromptSubmit` hook (`hooks/retro-remind.mjs`) that reminds the agent of `retro-capture` on every user message inside a git repository — the skill description alone is not salient enough mid-task for the agent to call it on its own.
 
 The log is one append-only file set per project, outside the repo: `$AGENT_RETRO_HOME`, else `$XDG_STATE_HOME/agent-retro`, else `~/.local/state/agent-retro` (Windows `%LOCALAPPDATA%\agent-retro`), folder `projects/<slug>-<hash>/`. Only the script `retro-log.mjs` writes it; a retrospective seals its cycle together with a `retro-run` record, and cycles older than 180 days are deleted before the next retrospective.
 
