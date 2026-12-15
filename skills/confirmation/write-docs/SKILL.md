@@ -7,7 +7,7 @@ Documents what was built, in the places the project already keeps its documentat
 
 ## Inputs
 
-- the spec, the slices and `tasks.json` of `docs/<feature>/` (what was built and why);
+- the spec, `acceptance.feature` and `tasks.json` of `docs/<feature>/` (what was built and why);
 - the diff of the feature;
 - the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...) and its existing documentation.
 

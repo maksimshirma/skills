@@ -1,55 +1,62 @@
 ---
 name: spec-cases
-description: Write the test cases of a checked slice into `docs/<feature>/cases/NNN-<aspect>.md` — the agent proposes, the user approves. Step after spec-slice of the pipeline spec-write -> spec-check -> spec-review -> spec-slice -> spec-cases -> cases-review -> spec-tasks. Use when the user asks for test cases of a slice or says "write cases".
+description: Write the acceptance scenarios of a checked spec in Gherkin into `docs/<feature>/acceptance.feature` — observable behaviour through user-facing entry points; the agent proposes, the user approves. Step after spec-review of the pipeline spec-write -> spec-check -> spec-review -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks. Use when the user asks for acceptance scenarios or says "write cases".
 ---
 
-Input: a slice with PASS from `spec-check` whose acceptance criteria are numbered `AC<n>`. Output: `docs/<feature>/cases/NNN-<aspect>.md` with PASS from `spec-check`. Cases are not stored in the slice, so the slice limits do not apply and the number of cases is unlimited. The agent proposes; nothing is written before the user's ok.
+Input: a spec with PASS from `spec-check` whose acceptance criteria are numbered `AC<n>`. Output: `docs/<feature>/acceptance.feature` with PASS from `spec-check`. The Gherkin scenarios are the exact, formal behaviour of the feature — the clearest statement of the task the implementing agent gets. The agent proposes; nothing is written before the user's ok.
+
+## Scenarios
+
+A scenario formalizes one observable behaviour through a user-facing entry point (UI, API, CLI, webhook, ...). Scenarios stay at the system boundary: no functions, classes, storage internals. Unit and integration test design is not specified here — the implementing agent owns it.
 
 ## Script
 
 `scripts/check.mjs` in this skill's folder is the gate (Node, no dependencies):
 
 ```bash
-node <skill folder>/scripts/check.mjs docs/<feature>/cases/NNN-<aspect>.md
+node <skill folder>/scripts/check.mjs docs/<feature>/acceptance.feature
 ```
 
-## Case format
+## Gherkin format
 
-The template is `templates/cases.md`. A case is a block; the file is named like its slice.
+The template is `templates/acceptance.feature`. One `Feature:` per feature; scenarios with tags and steps:
 
 ```
-### TC-NNN-<k> <title>
-- covers: AC1, AC2
-- level: unit
-- given: <precondition>
-- steps:
-  1. <observable action>
-  2. <observable action>
-- expected: <observable result>
+@api @ac1 @s1
+Scenario: Order appears in the list
+  Given an empty order list
+  When the client creates an order with id 42
+  Then the list contains the order 42
 ```
 
-- Keys in this order, all required. `level` is `unit`, `integration` or `e2e`; the gate prints the number of cases per level, so a skew is visible.
-- `steps` is an ordered list, one observable action per step, no code. `expected` is a result a test can assert.
-- Every criterion `AC<n>` of the slice is covered by at least one case; `covers` names only existing criteria.
+- Tags sit on the line directly above the scenario. Three kinds:
+  - entry point, kebab-case (`@api`, `@ui`, `@cli`, `@webhook`, ...): the way the scenario reaches the system; every scenario needs at least one;
+  - `@ac<N>`: the spec criteria the scenario proves; `covers` only existing criteria;
+  - `@s<N>`: the scenario id, numbered `s1, s2...` in file order — tasks reference scenarios by it.
+- Steps: `Given` (preconditions), `When` (observable actions in order), `Then` (assertable result); `And`/`But` continue the previous step. Every scenario needs at least one `Given`, one `When` and one `Then`.
+- `Background:` before the first scenario may hold shared preconditions (no tags, not checked).
+- Every criterion `AC<n>` of the spec is proved by at least one scenario.
+- One behaviour reachable through several entry points needs a scenario per entry point, or a decision recorded in "Decisions" why one is enough — the system must behave the same through every way in.
 
 ## Asking questions
 
 When a step asks for an "ok" and `AskUserQuestion` is in your tool list, ask through it; otherwise use plain text.
 
-- A tab question is self-contained: everything needed to decide (the case list) is inside the question text, long material in the option `preview` (single-select only). Text before the call is not shown to the user.
+- A tab question is self-contained: everything needed to decide (the scenario list) is inside the question text, long material in the option `preview` (single-select only). Text before the call is not shown to the user.
 - Recommended option first, labelled "(Recommended)".
 
 ## Process
 
-1. **Entry gate.** `spec-check` on the slice and on spec.md. FAIL, open questions or criteria without `AC<n>` numbers: stop and suggest going back to `spec-slice`.
-2. **Proposal.** Read the slice, the spec and, if needed, the project code. Propose the cases as a table: id, title, level, covers, given, steps, expected. Cover each criterion with at least one case; add error and boundary cases that the slice's contract names; invent no behaviour.
-3. **Agreement.** Show which case covers which criterion. Put forks (level, granularity, what to merge) to the user as questions. Write nothing until an explicit "ok" on the list.
-4. **Writing.** Create `docs/<feature>/cases/NNN-<aspect>.md` from the template; ids continue `TC-NNN-1`, `TC-NNN-2`...
+1. **Entry gate.** `spec-check` on spec.md. FAIL, open questions or criteria without `AC<n>` numbers: stop and suggest going back to `spec-write`.
+2. **Proposal.** Read the spec and, if needed, the project code. Propose the scenarios as a table: id, title, entry tags, covers, Given, When, Then. Prove each criterion with at least one scenario; add error and boundary scenarios the spec names; invent no behaviour.
+3. **Agreement.** Show which scenario proves which criterion. Put forks (granularity, entry points, what to merge) to the user as questions. Write nothing until an explicit "ok" on the list.
+4. **Writing.** Create `docs/<feature>/acceptance.feature` from the template; ids `@s1, @s2...` in order.
 5. **Check.** Run the script on the file. FAIL: show the reasons, propose a fix, edit with consent.
 6. **Next.** Review with `cases-review`, then `spec-tasks`.
 
 ## Rules
 
-- A case introduces nothing that is not in the slice or the spec. Need something outside — put it into the slice or the spec first, with the user's consent.
+- A scenario introduces nothing that is not in the spec. Need something outside — put it into the spec first, with the user's consent.
+- A scenario stays at the system boundary: no internals, no test implementation details.
 - Unclear what a criterion means — ask, do not guess.
-- Edit or delete existing cases only when the user asks.
+- Edit or delete existing scenarios only when the user asks.

@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: Semantic review of `docs/<feature>/spec.md` by a separate agent with a clean context, after the script gate `spec-check` passes. Second step of the pipeline spec-write -> spec-check -> spec-review -> spec-slice. Use when the user asks to review a spec, or when spec-write has produced a spec that passed spec-check.
+description: Semantic review of `docs/<feature>/spec.md` by a separate agent with a clean context, after the script gate `spec-check` passes. Second step of the pipeline spec-write -> spec-check -> spec-review -> spec-cases. Use when the user asks to review a spec, or when spec-write has produced a spec that passed spec-check.
 ---
 
 Reads the spec the way a stranger would and finds what the script cannot: unclear purpose, missing boundaries, unverifiable criteria, unconfirmed decisions. It only reviews: it never edits the spec.
@@ -24,9 +24,10 @@ Entry: `spec-check` on the spec is PASS. FAIL: stop and send the author back to 
 ## What to check
 
 - "Purpose" explains the problem and the outcome, not the solution.
+- One vertical behaviour: "How it works" flows from a user-facing entry point to an observable result through the layers; it is not a single layer, not an aspect, and contains no second behaviour (that is a separate feature).
 - "Scope" has an explicit "Out of scope"; nothing in "How it works" or "Acceptance criteria" lies outside "In scope".
 - "How it works" describes behaviour, not code, transport or storage.
-- Every acceptance criterion is verifiable: no "convenient" or "fast" without numbers.
+- Every acceptance criterion is verifiable: actor + observable result, no "convenient" or "fast" without numbers.
 - Decision-like statements elsewhere in the text are missing from "Decisions"; each decision says why and what was rejected.
 - Sections do not contradict each other or the project's instruction files.
 - Nothing is invented: statements that look like unconfirmed assumptions.
@@ -39,4 +40,4 @@ PASS or FAIL on the first line, then one line per finding:
 <artifact>:<place> — <problem>. <what to do>.
 ```
 
-The last line is `isolation: yes` or `isolation: no`. FAIL when at least one finding blocks the move to `spec-slice`. Show the result to the user as is; fixes go back through `spec-write`.
+The last line is `isolation: yes` or `isolation: no`. FAIL when at least one finding blocks the move to `spec-cases`. Show the result to the user as is; fixes go back through `spec-write`.

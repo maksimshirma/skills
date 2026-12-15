@@ -105,7 +105,7 @@ test("sections embedded in check.mjs equal the template headings", () => {
   const headings = (file) =>
     readFileSync(join(repoRoot, file), "utf8").split("\n").filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim());
   const source = readFileSync(join(repoRoot, "scripts/check.mjs"), "utf8");
-  for (const file of ["skills/spec-driven/spec-write/templates/spec.md", "skills/spec-driven/spec-slice/templates/slice.md"]) {
+  for (const file of ["skills/spec-driven/spec-write/templates/spec.md"]) {
     const literal = `sections: [${headings(file).map((n) => JSON.stringify(n)).join(", ")}]`;
     assert.ok(source.includes(literal), `check.mjs sections differ from ${file}`);
   }

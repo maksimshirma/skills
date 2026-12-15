@@ -1,9 +1,11 @@
 ---
 name: spec-write
-description: Create or refine a feature or tech-debt spec `docs/<feature>/spec.md` from the template. First stage of the pipeline spec-write -> spec-check -> spec-review -> spec-slice -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks. Use when the user wants to start a new feature/tech-debt spec, write or edit spec.md, or says "write a spec", "start a feature".
+description: Create or refine a spec of one vertical feature or a tech-debt item `docs/<feature>/spec.md` from the template. First stage of the pipeline spec-write -> spec-check -> spec-review -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks. Use when the user wants to start a new feature/tech-debt spec, write or edit spec.md, or says "write a spec", "start a feature".
 ---
 
 First stage of the pipeline. Output: `docs/<feature>/spec.md` that passes `spec-check`. The agent decides nothing on the user's behalf: it proposes, asks, and writes down only what was confirmed.
+
+One spec = one vertical behaviour: a single user-visible capability that flows through all layers of the application and can be observed in the running app. A layer, an aspect or a second behaviour is not a spec. If the work turns out bigger, propose splitting into several features.
 
 ## Where things live
 
@@ -37,15 +39,15 @@ When a step runs grilling or asks for an "ok" and `AskUserQuestion` is in your t
    - remove resolved questions from "Open questions";
    - add new questions raised by the answers.
    Repeat until "Open questions" is empty.
-6. **Cleanup.** Remove all template comments. Leave "Slices" empty: `spec-slice` fills it.
-7. **Check.** Run `spec-check` on `docs/<feature>/spec.md`. On FAIL show the reasons and propose fixes; edit only with consent. Over the limit: propose what to move into future slices or cut from scope; the user decides.
+6. **Cleanup.** Remove all template comments.
+7. **Check.** Run `spec-check` on `docs/<feature>/spec.md`. On FAIL show the reasons and propose fixes; edit only with consent. Over the limit: propose what to cut from scope or split into a separate feature; the user decides.
 8. **Review.** After PASS run `spec-review` (a separate agent with a clean context). FAIL: show the findings, fix the spec with the user's consent, run `spec-check` and `spec-review` again.
-9. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-slice`. No PASS, no review PASS and no "ok" means no next stage.
+9. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-cases`. No PASS, no review PASS and no "ok" means no next stage.
 
 ## Rules
 
 - Only what the user explicitly confirmed goes into "Decisions". Your recommendation that has not been answered yet is not a decision.
 - Do not invent requirements, scenarios or criteria. No data means a question.
-- The spec describes "what and why". Transport, contracts, storage schemas etc. are slice material; mention them in the spec in one line, if at all.
+- The spec describes "what and why" as one vertical behaviour: actor -> action -> observable result, through the user-facing entry point. Transport details, contracts, storage schemas are not spec material; mention them in one line, if at all.
 - Write in the project's documentation language, short, no filler.
 - Type `tech-debt`: "How it works" holds "now -> after" pairs instead of scenarios.

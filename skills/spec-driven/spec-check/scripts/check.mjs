@@ -1,56 +1,48 @@
 #!/usr/bin/env node
-// Mechanical checks for docs/<feature>/{spec.md, slices/NNN-*.md, cases/NNN-*.md, tasks.json}.
+// Mechanical checks for docs/<feature>/{spec.md, acceptance.feature, acceptance-tests.txt, tasks.json}.
 // Usage: node check.mjs <file> [<file>...]
 // Exit 0 = all PASS, 1 = at least one FAIL, 2 = usage error.
 
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SLICE_NAME = /^(\d{3})-([a-z0-9]+(-[a-z0-9]+)*)\.md$/;
 const COMMENT = /<!--[\s\S]*?-->/g;
 const MARKERS = /\b(TBD|TODO|FIXME)\b|\?\?\?/;
 const EMPTY_VALUES = new Set(["", "—", "-", "none", "none."]);
 
-// Section lists mirror the templates spec-write/templates/spec.md and
-// spec-slice/templates/slice.md; scripts/scripts.test.mjs keeps them equal.
-// They are embedded so every copy of this script works inside any skill folder.
+// The section list mirrors spec-write/templates/spec.md; scripts/scripts.test.mjs keeps them equal.
+// It is embedded so every copy of this script works inside any skill folder.
 const KINDS = {
   spec: {
-    sections: ["Type", "Purpose", "Scope", "How it works", "Decisions", "Open questions", "Acceptance criteria", "Slices"],
+    sections: ["Type", "Purpose", "Scope", "How it works", "Decisions", "Open questions", "Acceptance criteria"],
     maxLines: 150,
     maxChars: 8000,
-    mayBeEmpty: new Set(["Slices"]),
-  },
-  slice: {
-    sections: ["Source", "Aspect boundary", "Summary", "Details/contract", "Decisions", "Open questions", "Acceptance criteria", "Tasks"],
-    maxLines: 60,
-    maxChars: 3000,
-    mayBeEmpty: new Set(["Tasks"]),
+    mayBeEmpty: new Set(),
   },
 };
 const MUST_BE_EMPTY = "Open questions";
-// Task cycle: todo -> tests -> test_review -> code -> code_review -> done; blocked from any status;
+// Task cycle: todo -> implement -> review -> done; blocked from any status;
 // a return to todo from any status is allowed (the script does not check transitions).
-const STATUSES = new Set(["todo", "tests", "test_review", "code", "code_review", "done", "blocked"]);
-const STARTED = ["tests", "test_review", "code", "code_review", "done"];
-const TASK_FIELDS = ["id", "title", "slice", "goal", "criteria", "status", "dependsOn"];
-const OPTIONAL_TASK_FIELDS = ["cases"];
-const CASE_ID = /^TC-(\d{3})-\d+$/;
+const STATUSES = new Set(["todo", "implement", "review", "done", "blocked"]);
+const STARTED = ["implement", "review", "done"];
+const TASK_FIELDS = ["id", "title", "goal", "criteria", "status", "dependsOn"];
+const OPTIONAL_TASK_FIELDS = ["kind", "scenarios"];
+const SCENARIO_ID = /^s\d+$/;
 
 function kindOf(file) {
   const name = basename(file);
   if (name === "spec.md") return "spec";
   if (name === "tasks.json") return "tasks";
   if (name === "stale.txt") return "stale";
-  if (basename(dirname(file)) === "slices" && name.endsWith(".md")) return "slice";
-  if (basename(dirname(file)) === "cases" && name.endsWith(".md")) return "cases";
+  if (name === "acceptance-tests.txt") return "acceptance-tests";
+  if (name === "acceptance.feature") return "feature";
   return null;
 }
 
-function featureDir(file, kind) {
-  return kind === "slice" || kind === "cases" ? dirname(dirname(file)) : dirname(file);
+function featureDir(file) {
+  return dirname(file);
 }
 
 // docs/<feature>/stale.txt lists artifacts that still need a re-check after a return to an earlier stage,
@@ -68,16 +60,30 @@ function checkStale(feature, errors) {
   }
 }
 
-// Numbers of the criteria `- [ ] AC<n>: ...` of a slice text (comments stripped by the caller or not needed).
-function criteriaLines(sliceText) {
-  const doc = parseSections(sliceText.replace(COMMENT, ""));
+// docs/<feature>/acceptance-tests.txt lists the executable acceptance test files written by
+// write-acceptance, one path per line, relative to the project root (the script's cwd).
+function checkAcceptanceTests(file, errors, info) {
+  const lines = readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) errors.push("no acceptance test files listed");
+  const seen = new Set();
+  for (const line of lines) {
+    if (seen.has(line)) errors.push(`duplicate path: ${line}`);
+    seen.add(line);
+    if (!existsSync(resolve(line))) errors.push(`file not found (from the project root): ${line}`);
+  }
+  info.push(`acceptance test files: ${lines.length}`);
+}
+
+// Numbers of the spec criteria `- [ ] AC<n>: ...` (comments stripped by the caller).
+function criteriaLines(specText) {
+  const doc = parseSections(specText.replace(COMMENT, ""));
   const body = doc.sections.find((x) => x.name === "Acceptance criteria")?.body ?? "";
   return body.split("\n").filter((l) => /^\s*- \[[ xX]\]/.test(l));
 }
 
-export function sliceCriteria(sliceText) {
+export function specCriteria(specText) {
   const numbers = [];
-  for (const l of criteriaLines(sliceText)) {
+  for (const l of criteriaLines(specText)) {
     const m = l.match(/^\s*- \[[ xX]\] AC(\d+):/);
     if (m) numbers.push(Number(m[1]));
   }
@@ -118,20 +124,8 @@ function checkMarkdown(file, kind, errors, info) {
   const cfg = KINDS[kind];
   const raw = readFileSync(file, "utf8");
 
-  const feature = basename(featureDir(file, kind));
+  const feature = basename(featureDir(file));
   if (!KEBAB.test(feature)) errors.push(`feature folder "${feature}" is not kebab-case`);
-
-  if (kind === "slice") {
-    const m = basename(file).match(SLICE_NAME);
-    if (!m) {
-      errors.push(`slice name "${basename(file)}" does not match NNN-kebab-case.md`);
-    } else {
-      const twins = readdirSync(dirname(file)).filter(
-        (f) => f !== basename(file) && f.startsWith(`${m[1]}-`),
-      );
-      if (twins.length) errors.push(`number ${m[1]} already taken: ${twins.join(", ")}`);
-    }
-  }
 
   const comments = raw.match(COMMENT) ?? [];
   if (comments.length) errors.push(`template comments left: ${comments.length}`);
@@ -177,144 +171,174 @@ function checkMarkdown(file, kind, errors, info) {
   if (marker !== -1) errors.push(`unfinished marker (TBD/TODO/FIXME/???) on line ${marker + 1} (comments stripped)`);
 
   const body = (name) => doc.sections.find((s) => s.name === name)?.body ?? "";
-  if (kind === "spec" && actual.includes("Type")) {
-    const type = body("Type").replace(/[`*_.]/g, "").trim().toLowerCase();
-    if (type !== "feature" && type !== "tech-debt") errors.push(`"Type" must be "feature" or "tech-debt", got: "${type}"`);
-  }
-  if (kind === "slice") {
-    const lines = criteriaLines(text);
-    const numbered = sliceCriteria(text);
+  if (kind === "spec") {
+    if (actual.includes("Type")) {
+      const type = body("Type").replace(/[`*_.]/g, "").trim().toLowerCase();
+      if (type !== "feature" && type !== "tech-debt") errors.push(`"Type" must be "feature" or "tech-debt", got: "${type}"`);
+    }
+    const cl = criteriaLines(text);
+    const numbered = specCriteria(text);
     if (numbered.length) {
-      if (numbered.length !== lines.length) errors.push('acceptance criteria are numbered AC<n> only in part: number all or none');
+      if (numbered.length !== cl.length) errors.push("acceptance criteria are numbered AC<n> only in part: number all or none");
       else if (numbered.some((n, i) => n !== i + 1)) errors.push(`acceptance criteria must be numbered AC1..AC${numbered.length} in order`);
     }
-    if (actual.includes("Source") && !/spec\.md/.test(body("Source"))) {
-      errors.push("\"Source\" does not link to ../spec.md");
-    }
-    if (!existsSync(join(featureDir(file, kind), "spec.md"))) errors.push("feature spec.md not found next to slices/");
   }
 }
 
-const CASE_HEAD = /^### (TC-(\d{3})-(\d+)) (\S.*)$/;
-const CASE_KEYS = ["covers", "level", "given", "steps", "expected"];
-const LEVELS = new Set(["unit", "integration", "e2e"]);
+const STEP_KEYWORDS = /^(Given|When|Then|And|But) (.+)$/;
 
-// Parses cases/NNN-*.md into blocks; problems carry line numbers. Cases have no size limits.
-export function parseCases(text) {
-  const cases = [];
+// Parses acceptance.feature: tags, scenarios and their steps; problems carry line numbers.
+export function parseFeature(text) {
+  const scenarios = [];
   const problems = [];
+  let feature = null;
+  let background = false;
   let cur = null;
+  let pendingTags = null;
   text.split("\n").forEach((raw, idx) => {
     const n = idx + 1;
-    const line = raw.replace(/\s+$/, "");
-    const head = line.match(CASE_HEAD);
-    if (head) {
-      cur = { id: head[1], number: head[2], line: n, title: head[4], keys: [], steps: [], values: {} };
-      cases.push(cur);
-      return;
-    }
-    if (/^#{1,6} /.test(line) && !/^# /.test(line)) {
-      problems.push(`line ${n}: heading must be "### TC-NNN-<k> <title>"`);
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) return;
+    if (line.startsWith("@")) {
+      pendingTags = [...(pendingTags ?? []), ...line.split(/\s+/).map((t) => t.replace(/^@/, ""))];
       cur = null;
       return;
     }
-    if (!line.trim()) return;
-    if (/^# /.test(line) && !cur) return;
-    if (!cur) {
-      problems.push(`line ${n}: text before the first case`);
+    const head = line.match(/^(Feature|Background|Rule|Scenario|Scenario Outline): ?(.*)$/);
+    if (head) {
+      const [, kw, title] = head;
+      if (kw === "Feature") {
+        if (pendingTags) problems.push(`line ${n}: tags not attached to a scenario`);
+        feature = title.trim();
+        background = false;
+        cur = null;
+        pendingTags = null;
+        return;
+      }
+      if (kw === "Background") {
+        if (pendingTags) problems.push(`line ${n}: tags not attached to a scenario`);
+        if (scenarios.length) problems.push(`line ${n}: Background must come before the scenarios`);
+        background = true;
+        cur = null;
+        pendingTags = null;
+        return;
+      }
+      if (kw === "Rule") {
+        problems.push(`line ${n}: Rule: is not supported; one Feature per file`);
+        cur = null;
+        pendingTags = null;
+        return;
+      }
+      cur = { title: title.trim(), line: n, tags: pendingTags ?? [], steps: [] };
+      pendingTags = null;
+      background = false;
+      scenarios.push(cur);
       return;
     }
-    const key = line.match(/^- (covers|level|given|expected): ?(.*)$/);
-    const steps = line.match(/^- steps:\s*$/);
-    const step = line.match(/^ {2}(\d+)\. (\S.*)$/);
-    if (key) {
-      cur.keys.push(key[1]);
-      cur.values[key[1]] = key[2].trim();
-    } else if (steps) {
-      cur.keys.push("steps");
-    } else if (step && cur.keys.at(-1) === "steps") {
-      cur.steps.push({ n: Number(step[1]), text: step[2], line: n });
-    } else {
-      problems.push(`${cur.id}, line ${n}: unexpected line`);
+    const step = line.match(STEP_KEYWORDS);
+    if (step) {
+      if (cur) {
+        cur.steps.push({ kw: step[1], text: step[2], line: n });
+        return;
+      }
+      if (background) return;
+      problems.push(`line ${n}: step outside a scenario`);
+      return;
+    }
+    problems.push(`line ${n}: unexpected line`);
+  });
+  if (pendingTags) problems.push("tags at the end of the file are not attached to a scenario");
+  return { feature, scenarios, problems };
+}
+
+function checkFeatureFile(file, errors, info) {
+  const raw = readFileSync(file, "utf8");
+  const feature = basename(featureDir(file));
+  if (!KEBAB.test(feature)) errors.push(`feature folder "${feature}" is not kebab-case`);
+  const specPath = join(featureDir(file), "spec.md");
+  const spec = existsSync(specPath) ? readFileSync(specPath, "utf8").replace(COMMENT, "") : null;
+  if (!spec) errors.push("spec.md not found next to acceptance.feature");
+  const criteria = spec ? specCriteria(spec) : [];
+  if (spec && !criteria.length) errors.push("spec has no numbered criteria AC<n> for the scenarios to cover");
+
+  const { feature: name, scenarios, problems } = parseFeature(raw);
+  errors.push(...problems);
+  if (!name) errors.push("no `Feature:` line");
+  if (!scenarios.length) errors.push("no scenarios");
+  const covered = new Set();
+  const perEntry = {};
+  scenarios.forEach((sc, i) => {
+    const at = `Scenario "${sc.title || `line ${sc.line}`}"`;
+    if (!sc.title) errors.push(`line ${sc.line}: Scenario without a title`);
+    const ids = sc.tags.filter((t) => /^s\d+$/.test(t));
+    if (!ids.length) errors.push(`${at}: no @s<N> id tag`);
+    else if (ids.length > 1) errors.push(`${at}: several @s<N> tags`);
+    else if (Number(ids[0].slice(1)) !== i + 1) {
+      errors.push(`${at}: @s${ids[0].slice(1)} out of order (expected @s${i + 1})`);
+    }
+    const entries = sc.tags.filter((t) => !/^s\d+$/.test(t) && !/^ac\d+$/.test(t));
+    if (!entries.length) errors.push(`${at}: no entry-point tag (@api, @ui, ...)`);
+    else for (const e of entries) perEntry[e] = (perEntry[e] ?? 0) + 1;
+    const acs = sc.tags.filter((t) => /^ac\d+$/.test(t)).map((t) => Number(t.slice(2)));
+    if (!acs.length) errors.push(`${at}: no @ac<N> coverage tag`);
+    for (const n of acs) {
+      if (criteria.length && !criteria.includes(n)) errors.push(`${at}: covers AC${n}, but the spec has no such criterion`);
+      else covered.add(n);
+    }
+    if (!sc.steps.length) errors.push(`${at}: no steps`);
+    const kws = new Set(sc.steps.map((s) => s.kw));
+    for (const kw of ["Given", "When", "Then"]) {
+      if (!kws.has(kw)) errors.push(`${at}: no ${kw} step`);
     }
   });
-  return { cases, problems };
+  for (const n of criteria) if (!covered.has(n)) errors.push(`criterion AC${n} has no scenario`);
+  info.push(`scenarios: ${scenarios.length}; ${Object.entries(perEntry).map(([e, n]) => `${e}: ${n}`).join(", ")}`);
 }
 
-function checkCases(file, errors, info) {
-  const raw = readFileSync(file, "utf8");
-  const name = basename(file);
-  const m = name.match(SLICE_NAME);
-  const feature = featureDir(file, "cases");
-  if (!KEBAB.test(basename(feature))) errors.push(`feature folder "${basename(feature)}" is not kebab-case`);
-  if (!m) errors.push(`cases file name "${name}" does not match NNN-kebab-case.md`);
-  const slicePath = join(feature, "slices", name);
-  const slice = existsSync(slicePath) ? readFileSync(slicePath, "utf8") : null;
-  if (!slice) errors.push(`slice slices/${name} not found next to cases/`);
-  const criteria = slice ? sliceCriteria(slice) : [];
-  if (slice && !criteria.length) errors.push(`slice ${name} has no numbered criteria AC<n> to cover`);
-
-  const { cases, problems } = parseCases(raw);
-  errors.push(...problems);
-  if (!cases.length) errors.push("no test cases (### TC-NNN-<k> <title>)");
-  const seen = new Set();
-  const covered = new Set();
-  const perLevel = { unit: 0, integration: 0, e2e: 0 };
-  for (const c of cases) {
-    const at = c.id;
-    if (m && c.number !== m[1]) errors.push(`${at}: number ${c.number} differs from the file number ${m[1]}`);
-    if (seen.has(c.id)) errors.push(`${at}: duplicate id`);
-    seen.add(c.id);
-    if (c.keys.join("|") !== CASE_KEYS.join("|")) {
-      errors.push(`${at}: keys must be ${CASE_KEYS.join(", ")} in this order, got: ${c.keys.join(", ") || "none"}`);
-      continue;
+// Tasks and scenarios: a feature with acceptance.feature needs exactly one acceptance task
+// (first, no dependencies) that every other task depends on directly or through the chain;
+// every scenario belongs to at least one non-acceptance task; every scenario a task names exists.
+function checkTaskScenarios(feature, tasks, errors) {
+  const featureFile = join(feature, "acceptance.feature");
+  if (!existsSync(featureFile)) {
+    for (const t of tasks) {
+      if (t?.kind === "acceptance") errors.push(`${t.id ?? "task"}: kind "acceptance", but acceptance.feature does not exist`);
+      if (Array.isArray(t?.scenarios)) errors.push(`${t.id ?? "task"}: "scenarios", but acceptance.feature does not exist`);
     }
-    if (!c.values.given) errors.push(`${at}: "given" is empty`);
-    if (!c.values.expected) errors.push(`${at}: "expected" is empty`);
-    if (!LEVELS.has(c.values.level)) errors.push(`${at}: level must be unit, integration or e2e, got "${c.values.level}"`);
-    else perLevel[c.values.level]++;
-    if (!c.steps.length) errors.push(`${at}: "steps" has no numbered steps`);
-    else if (c.steps.some((s, i) => s.n !== i + 1)) errors.push(`${at}: steps must be numbered 1..${c.steps.length} in order`);
-    const refs = c.values.covers.split(",").map((x) => x.trim()).filter(Boolean);
-    if (!refs.length) errors.push(`${at}: "covers" is empty`);
-    for (const r of refs) {
-      const n = r.match(/^AC(\d+)$/);
-      if (!n) errors.push(`${at}: covers "${r}" is not AC<n>`);
-      else if (slice && !criteria.includes(Number(n[1]))) errors.push(`${at}: covers ${r}, but the slice has no such criterion`);
-      else covered.add(Number(n[1]));
+    return;
+  }
+  const ids = parseFeature(readFileSync(featureFile, "utf8")).scenarios.map((_, i) => `s${i + 1}`);
+  const acceptance = tasks.filter((t) => t?.kind === "acceptance");
+  if (acceptance.length !== 1) {
+    errors.push(`exactly one task with kind "acceptance" is required, found ${acceptance.length}`);
+  } else {
+    const a = acceptance[0];
+    if (Array.isArray(a.dependsOn) && a.dependsOn.length) errors.push(`${a.id}: the acceptance task must not depend on other tasks`);
+    const byId = new Map(tasks.filter((t) => typeof t?.id === "string").map((t) => [t.id, t]));
+    const reaches = (id, target, seen = new Set()) => {
+      if (id === target) return true;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return (byId.get(id)?.dependsOn ?? []).some((d) => reaches(d, target, seen));
+    };
+    for (const t of tasks) {
+      if (t === a) continue;
+      if (typeof t?.id === "string" && !reaches(t.id, a.id)) {
+        errors.push(`${t.id}: does not depend on the acceptance task ${a.id}`);
+      }
     }
   }
-  for (const n of criteria) if (!covered.has(n)) errors.push(`criterion AC${n} has no test case`);
-  info.push(`cases: ${cases.length}; unit: ${perLevel.unit}, integration: ${perLevel.integration}, e2e: ${perLevel.e2e}`);
-}
-
-// Cases and tasks: a slice with numbered criteria needs its cases file; every case belongs to a task;
-// every case a task names exists. Features without numbered criteria and cases are not touched.
-function checkTaskCases(feature, tasks, errors) {
   const used = new Set();
-  const casesOf = new Map();
-  const slices = [...new Set(tasks.map((t) => t?.slice).filter((x) => typeof x === "string" && SLICE_NAME.test(x)))];
-  for (const slice of slices) {
-    const slicePath = join(feature, "slices", slice);
-    const casesPath = join(feature, "cases", slice);
-    const hasCases = existsSync(casesPath);
-    const numbered = existsSync(slicePath) && sliceCriteria(readFileSync(slicePath, "utf8")).length > 0;
-    if (numbered && !hasCases) errors.push(`slice ${slice} has numbered criteria but cases/${slice} does not exist`);
-    if (hasCases) {
-      const ids = parseCases(readFileSync(casesPath, "utf8")).cases.map((c) => c.id);
-      casesOf.set(slice.slice(0, 3), new Set(ids));
-      for (const t of tasks) for (const c of Array.isArray(t?.cases) ? t.cases : []) used.add(c);
-      for (const id of ids) if (!used.has(id)) errors.push(`case ${id} belongs to no task`);
-    }
-  }
   for (const t of tasks) {
-    for (const c of Array.isArray(t?.cases) ? t.cases : []) {
-      const m = typeof c === "string" ? c.match(CASE_ID) : null;
-      if (!m) continue;
-      const known = casesOf.get(m[1]);
-      if (!known?.has(c)) errors.push(`${t.id}: case ${c} does not exist`);
+    if (t?.kind === "acceptance" && Array.isArray(t.scenarios)) {
+      errors.push(`${t.id}: the acceptance task carries no "scenarios"`);
+    }
+    for (const s of Array.isArray(t?.scenarios) ? t.scenarios : []) {
+      if (!ids.includes(s)) errors.push(`${t.id ?? "task"}: scenario ${s} does not exist`);
+      else used.add(s);
     }
   }
+  for (const s of ids) if (!used.has(s)) errors.push(`scenario ${s} belongs to no task`);
 }
 
 function checkTasks(file, errors, info) {
@@ -329,7 +353,7 @@ function checkTasks(file, errors, info) {
     errors.push("expected an object { \"tasks\": [...] }");
     return;
   }
-  const feature = featureDir(file, "tasks");
+  const feature = featureDir(file);
   const tasks = data.tasks;
   const byId = new Map();
   const counts = {};
@@ -341,18 +365,15 @@ function checkTasks(file, errors, info) {
     for (const f of Object.keys(t)) {
       if (!TASK_FIELDS.includes(f) && !OPTIONAL_TASK_FIELDS.includes(f)) errors.push(`${at}: unknown field "${f}"`);
     }
-    if ("cases" in t && (!Array.isArray(t.cases) || t.cases.some((c) => typeof c !== "string" || !CASE_ID.test(c)))) {
-      errors.push(`${at}: "cases" must be an array of case ids TC-NNN-<k>`);
+    if ("kind" in t && t.kind !== "acceptance") errors.push(`${at}: "kind" must be "acceptance"`);
+    if ("scenarios" in t && (!Array.isArray(t.scenarios) || t.scenarios.some((s) => typeof s !== "string" || !SCENARIO_ID.test(s)))) {
+      errors.push(`${at}: "scenarios" must be an array of scenario ids s<N>`);
     }
     if (typeof t.id !== "string" || !/^T\d+$/.test(t.id)) errors.push(`${at}: id must look like T<N>`);
     else if (byId.has(t.id)) errors.push(`${at}: duplicate id`);
     else byId.set(t.id, t);
-    for (const f of ["title", "goal", "slice"]) {
+    for (const f of ["title", "goal"]) {
       if (typeof t[f] !== "string" || !t[f].trim()) errors.push(`${at}: "${f}" must be a non-empty string`);
-    }
-    if (typeof t.slice === "string" && t.slice) {
-      if (!SLICE_NAME.test(t.slice)) errors.push(`${at}: slice "${t.slice}" does not match NNN-kebab-case.md`);
-      else if (!existsSync(join(feature, "slices", t.slice))) errors.push(`${at}: file slices/${t.slice} not found`);
     }
     if (!Array.isArray(t.criteria) || !t.criteria.length || t.criteria.some((c) => typeof c !== "string" || !c.trim())) {
       errors.push(`${at}: "criteria" must be a non-empty array of strings`);
@@ -373,7 +394,7 @@ function checkTasks(file, errors, info) {
     }
   }
 
-  checkTaskCases(feature, tasks, errors);
+  checkTaskScenarios(feature, tasks, errors);
 
   // Cycle detection over dependsOn.
   const state = new Map();
@@ -405,18 +426,19 @@ export function check(arg) {
   const info = [];
   const kind = kindOf(file);
   if (!existsSync(file)) errors.push("file not found");
-  else if (!kind) errors.push("not spec.md, slices/*.md, cases/*.md, tasks.json or stale.txt");
+  else if (!kind) errors.push("not spec.md, acceptance.feature, acceptance-tests.txt, tasks.json or stale.txt");
   else if (kind === "tasks") checkTasks(file, errors, info);
-  else if (kind === "cases") checkCases(file, errors, info);
+  else if (kind === "feature") checkFeatureFile(file, errors, info);
+  else if (kind === "acceptance-tests") checkAcceptanceTests(file, errors, info);
   else if (kind === "stale") checkStale(dirname(file), errors);
   else checkMarkdown(file, kind, errors, info);
-  if (kind && kind !== "stale" && existsSync(file)) checkStale(featureDir(file, kind), errors);
+  if (kind && kind !== "stale" && existsSync(file)) checkStale(featureDir(file), errors);
   return { arg, kind, errors, info };
 }
 
 function main(files) {
   if (!files.length) {
-    console.error("usage: node check.mjs <spec.md|slices/NNN-*.md|cases/NNN-*.md|tasks.json|stale.txt> [...]");
+    console.error("usage: node check.mjs <spec.md|acceptance.feature|acceptance-tests.txt|tasks.json|stale.txt> [...]");
     return 2;
   }
   let failed = false;
