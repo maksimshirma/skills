@@ -44,6 +44,8 @@ Two lists. Explicitly state what is NOT done: this protects against scope creep.
 <!--
 Feature: the vertical flow as 1–5 scenarios "who -> does what -> sees/gets what", numbered steps,
 from the user-facing entry point to the observable result. No UI minutiae, no code, no storage schemas.
+Values the acceptance will reference (example entities, their names and counts, visible sections) are
+decided here or in "Decisions" — not left for the scenarios to invent.
 Tech-debt: "now -> after" pairs for every affected place.
 -->
 

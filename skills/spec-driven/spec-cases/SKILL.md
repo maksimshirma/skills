@@ -52,11 +52,15 @@ When a step asks for an "ok" and `AskUserQuestion` is in your tool list, ask thr
 3. **Agreement.** Show which scenario proves which criterion. Put forks (granularity, entry points, what to merge) to the user as questions. Write nothing until an explicit "ok" on the list.
 4. **Writing.** Create `docs/<feature>/acceptance.feature` from the template; ids `@s1, @s2...` in order.
 5. **Check.** Run the script on the file. FAIL: show the reasons, propose a fix, edit with consent.
-6. **Next.** Review with `cases-review`, then `spec-tasks`.
+6. **Self-check.** Over every scenario: (a) would each `Then` fail on a wrong implementation — name one wrong behaviour it catches; (b) every concrete value comes from the spec; (c) each `Then` says where it is observed. Findings fixed here cost one edit; the same findings in review cost a round.
+7. **Next.** Review with `cases-review`, then `spec-tasks`.
+8. **Rework.** After a FAIL from `cases-review`: for each finding, name its class and sweep the whole file for other instances of that class; never patch the letter of a finding without simulating the changed `Then` against a wrong implementation; re-run the self-check over the entire file, not only the flagged lines.
 
 ## Rules
 
 - A scenario introduces nothing that is not in the spec. Need something outside — put it into the spec first, with the user's consent.
 - A scenario stays at the system boundary: no internals, no test implementation details.
+- Each `Then` names an exact expectation: concrete values, identifiers or counts taken from the spec ("the list contains exactly two orders: 42 and 43"), not vague verbs ("shows the data", "corresponds to the section", "README exists"). Cardinality is explicit: "exactly two", never "both" or "the demos".
+- For every `Then`, name where exactly it is observed (which screen, response, document, entry point). An internal invariant with no boundary view needs a spec Decision defining an observable proxy (admin entry point, log line, derived visible effect) — and the proxy scenario carries that entry tag; otherwise it is out of scope.
 - Unclear what a criterion means — ask, do not guess.
 - Edit or delete existing scenarios only when the user asks.

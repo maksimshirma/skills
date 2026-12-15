@@ -48,6 +48,7 @@ When a step runs grilling or asks for an "ok" and `AskUserQuestion` is in your t
 
 - Only what the user explicitly confirmed goes into "Decisions". Your recommendation that has not been answered yet is not a decision.
 - Do not invent requirements, scenarios or criteria. No data means a question.
+- Grilling closes questions at acceptance altitude: not only behaviour, but the data the acceptance will assert on — example entities and their names/counts, visible sections, mock upstream payloads, document structure. "The user sees their data" is not closed; "the user sees demos X and Y" is.
 - The spec describes "what and why" as one vertical behaviour: actor -> action -> observable result, through the user-facing entry point. Transport details, contracts, storage schemas are not spec material; mention them in one line, if at all.
 - Write in the project's documentation language, short, no filler.
 - Type `tech-debt`: "How it works" holds "now -> after" pairs instead of scenarios.

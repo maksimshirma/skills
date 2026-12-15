@@ -23,6 +23,8 @@ Entry: the feature file has PASS from the gate that `spec-cases` runs. FAIL: sto
 ## What to check
 
 - Each scenario, run as written, would prove the criteria its `@ac<N>` tags claim; `Then` is observable and exact enough to fail on a wrong result.
+- Every concrete value a step asserts or sets (names, counts, payloads, document contents) is defined in the spec; a step asserting data the spec does not define invents behaviour.
+- Cardinality and identity are exact: "exactly two named items", not "both items".
 - The criteria are proved beyond the happy path: errors, boundaries, empty input where the spec names them.
 - A behaviour reachable through several entry points has a scenario per entry point, or the spec's "Decisions" say why one is enough.
 - Scenarios stay at the system boundary: no internals, no unit-level interactions, no test implementation details.
@@ -38,4 +40,4 @@ PASS or FAIL on the first line, then one line per finding:
 <artifact>:<place> — <problem>. <what to do>.
 ```
 
-The last line is `isolation: yes` or `isolation: no`. FAIL when at least one finding blocks the move to `spec-tasks`. Show the result to the user as is; fixes go back through `spec-cases`.
+The last line is `isolation: yes` or `isolation: no`. Each finding names its class, and for every class all its instances in the file are listed, not only the first found. FAIL when at least one finding blocks the move to `spec-tasks`. Show the result to the user as is; fixes go back through `spec-cases`.

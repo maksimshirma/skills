@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+- `spec-cases`: rules for `Then` quality — an exact expectation (concrete values/identifiers/counts from the spec, explicit cardinality) and a named observation point for every `Then`; internal invariants without a boundary view need a spec Decision with an observable proxy. New process steps: self-check before `cases-review` (fail-on-wrong-implementation simulation, value provenance, observation point) and rework after a FAIL (sweep the whole file for the finding's class, simulate before resending).
+- `cases-review`: checks data provenance (every concrete value a step asserts is defined in the spec) and exact cardinality; every finding names its class and lists all its instances in the file.
+- `spec-write` + template: grilling closes questions at acceptance altitude — the data acceptance will assert on (example entities, names/counts, sections, payloads) is decided in the spec, not left for scenarios to invent. `spec-review` checks the same.
+
 ## 0.10.0
 
 - New plugin hook (`hooks/hooks.json`, `UserPromptSubmit`): `hooks/retro-remind.mjs` injects a one-line reminder to invoke `retro-capture` on every user message inside a git repository. The skill description alone proved not salient enough: the agent did not call the capture during work, so misses went unlogged.

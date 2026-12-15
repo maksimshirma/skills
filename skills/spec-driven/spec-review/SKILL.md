@@ -28,6 +28,7 @@ Entry: `spec-check` on the spec is PASS. FAIL: stop and send the author back to 
 - "Scope" has an explicit "Out of scope"; nothing in "How it works" or "Acceptance criteria" lies outside "In scope".
 - "How it works" describes behaviour, not code, transport or storage.
 - Every acceptance criterion is verifiable: actor + observable result, no "convenient" or "fast" without numbers.
+- Data the acceptance criteria will assert on (example entities, visible names/sections, payload shapes) is decided in the spec or explicitly left free; no criterion references undefined "the data".
 - Decision-like statements elsewhere in the text are missing from "Decisions"; each decision says why and what was rejected.
 - Sections do not contradict each other or the project's instruction files.
 - Nothing is invented: statements that look like unconfirmed assumptions.
