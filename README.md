@@ -4,8 +4,8 @@ Claude Code plugin with personal agent skills, grouped into sets by topic. Each 
 
 | Set | Topic |
 |---|---|
-| [spec-driven](#spec-driven) | Specification stage: spec -> review -> slices -> test cases -> tasks -> branch, every decision made by the user |
-| [implementation](#implementation) | Implementation stage: tests -> test review -> code -> code review for every task, orchestrated by `mark-tasks` |
+| [spec-driven](#spec-driven) | Specification stage: one vertical behaviour per spec -> review -> Gherkin acceptance scenarios, all decided by the user; then the agent cuts tasks and makes the branch |
+| [implementation](#implementation) | Implementation stage: the acceptance task turns the scenarios into red tests behind a human gate, then code, one clean-context review per task, within a freedom map |
 | [confirmation](#confirmation) | Confirmation stage: documentation, its review and a full review with a verifiable report |
 | [retro](#retro) | Retrospective over an agent's recurring mistakes: capture to a log, find root causes, fix the instructions. Any agent, any project |
 | [planning](#planning) | Personal planning in an Obsidian vault: year / quarter / week structure from your templates |
@@ -46,16 +46,16 @@ Development with an agent goes through three stages; the retrospective stands ap
 
 | Stage | Entry | Exit | Return |
 |---|---|---|---|
-| Specification | the user starts a feature | spec, slices, cases and `tasks.json` PASS; the `spec-branch` commit | none |
-| Implementation | Specification exit | every task `done`: tests and code reviewed, the user's ok | a defect in spec, slice, case or task goes to Specification |
+| Specification | the user starts a feature | spec and Gherkin scenarios PASS, tasks cut, the `spec-branch` handoff commit | none |
+| Implementation | Specification exit | every task `done`: the acceptance tests approved by the user, implementation reviewed, the user's ok | a defect in spec, scenario, acceptance test or task goes to Specification |
 | Confirmation | every task `done` | reviewed documentation, full review PASS, the user's ok | a code defect goes to Implementation, a spec defect to Specification |
 | Retro | the user's request | `retro-run` written | none |
 
 The whole pipeline:
 
 ```
-spec-write -> spec-check -> spec-review -> spec-slice -> spec-cases -> cases-review -> spec-tasks -> spec-branch
-  -> mark-tasks (write-tests -> review-tests -> write-code -> review-code, per task)
+spec-write -> spec-check -> spec-review -> spec-cases -> cases-review -> spec-tasks -> spec-branch
+  -> mark-tasks (write-acceptance for the acceptance task, then implement-task -> review-task per task)
   -> write-docs -> review-docs -> review-feature -> retro (on request)
 ```
 
@@ -66,14 +66,14 @@ Return rule for a defect found at stage N that comes from an earlier stage M:
 1. Stop the work. The miss is logged by `retro-capture` with `stage` = M and `caughtStage` = N.
 2. The user confirms the return.
 3. Fix the artifact of M and pass its gate again.
-4. Build the list of everything built on it by the chain spec -> slices -> cases -> tasks -> tests and code -> docs and by references (`task.slice`, `task.cases`, `case.covers`); the user confirms the list. Write it into `docs/<feature>/stale.txt`, one artifact per line, and reset its tasks to `todo`. `check.mjs` FAILs while the file is not empty; remove a line once its artifact is re-checked.
+4. Build the list of everything built on it by the chain spec -> scenarios -> acceptance tests -> tasks -> code -> docs and by references (`task.scenarios`, `@ac<N>` tags, the lines of `acceptance-tests.txt`); the user confirms the list. Write it into `docs/<feature>/stale.txt`, one artifact per line, and reset its tasks to `todo`. `check.mjs` FAILs while the file is not empty; remove a line once its artifact is re-checked.
 
 ## spec-driven
 
-The agent proposes and asks; every decision is made by the user.
+The agent proposes and asks; every decision is made by the user. One spec = one vertical behaviour: a single user-visible capability that flows through all layers of the app and can be observed in the running one. The human thinking ends at `cases-review`: spec and Gherkin scenarios approved, the feature is handed to the agent (`spec-tasks` cuts the tasks on its own, `spec-branch` makes the handoff commit).
 
 ```
-spec-write -> spec-check -> spec-review -> spec-slice -> spec-check (each slice) -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks
+spec-write -> spec-check -> spec-review -> spec-cases -> cases-review -> spec-tasks -> spec-branch -> mark-tasks
 ```
 
 | Skill | What it does |
@@ -81,11 +81,10 @@ spec-write -> spec-check -> spec-review -> spec-slice -> spec-check (each slice)
 | `spec-write` | Writes `docs/<feature>/spec.md` from the template, closes questions via grilling |
 | `spec-check` | Script gate: `scripts/check.mjs` checks limits, sections, open questions and the tasks.json schema; it passes no semantic judgement |
 | `spec-review` | Semantic review of the spec by a separate agent with a clean context (fallback: a new session, else a marked review in place) |
-| `spec-slice` | Splits the spec into slices `slices/NNN-<aspect>.md` |
-| `spec-cases` | Test cases of a slice in `cases/NNN-<aspect>.md`: the agent proposes, the user approves; strict block format, no size limits |
-| `cases-review` | Review of the cases against the slice and the spec by a separate agent with a clean context |
-| `spec-tasks` | Cuts a slice into tasks in `tasks.json` |
-| `spec-branch` | Creates branch `feat/<feature>` from the default branch and a worktree, moves `docs/<feature>/` there, commits it as the first commit |
+| `spec-cases` | Gherkin acceptance scenarios in `docs/<feature>/acceptance.feature`: tags `@api`/`@ui` (entry point), `@ac<N>` (criterion), `@s<N>` (id); the agent proposes, the user approves |
+| `cases-review` | Review of the scenarios against the spec by a separate agent with a clean context |
+| `spec-tasks` | Cuts the vertical feature into tasks in `tasks.json` on the agent's own — first an acceptance task, then implementation tasks; the handoff to the implementing agent |
+| `spec-branch` | Creates branch `feat/<feature>` from the default branch and a worktree, moves `docs/<feature>/` there, commits it as the first (handoff) commit |
 
 Grilling and "ok" gates use tabbed questions (`AskUserQuestion`) when the agent has the tool, text otherwise; a tab question carries its material inside the question or `preview`.
 
@@ -94,14 +93,14 @@ Moving to the next stage is forbidden while `spec-check` FAILs or "Open question
 Layout in a project:
 
 ```
-docs/<feature>/             # kebab-case
-  spec.md                   # ≤150 lines, ≤8000 chars
-  slices/001-<aspect>.md    # ≤60 lines, ≤3000 chars
-  cases/001-<aspect>.md     # test cases, no size limit
+docs/<feature>/             # kebab-case, one vertical behaviour
+  spec.md                   # ≤150 lines, ≤8000 chars, criteria AC1..ACn
+  acceptance.feature        # Gherkin scenarios, no size limit
+  acceptance-tests.txt      # executable acceptance test files, one path per line (written at implementation)
   tasks.json
 ```
 
-Templates: `skills/spec-driven/spec-write/templates/spec.md`, `skills/spec-driven/spec-slice/templates/slice.md`.
+Templates: `skills/spec-driven/spec-write/templates/spec.md`, `skills/spec-driven/spec-cases/templates/acceptance.feature`.
 
 Dependency — the `grilling` skill from Matt Pocock's set:
 
@@ -112,24 +111,25 @@ claude plugin install mattpocock-skills@claude-plugins-official
 Running the check script:
 
 ```bash
-node skills/spec-driven/spec-check/scripts/check.mjs docs/<feature>/spec.md docs/<feature>/slices/*.md docs/<feature>/tasks.json
+node skills/spec-driven/spec-check/scripts/check.mjs docs/<feature>/spec.md docs/<feature>/acceptance.feature docs/<feature>/tasks.json
 ```
 
 ## implementation
 
-Implementation stage of the pipeline. `mark-tasks` moved here from `spec-driven` (the skill name is unchanged); it now orchestrates the whole cycle of a task. Reviews run in a separate agent with a clean context.
+Implementation stage of the pipeline. The first task (`kind: acceptance`) translates the Gherkin scenarios into executable acceptance tests and stops at the human gate: the user verifies the tests are correct before anything continues. `mark-tasks` orchestrates the cycle; the review runs in a separate agent with a clean context. Unit and integration design below the acceptance level belongs to the implementing agent.
 
 ```
-todo -> tests -> test_review -> code -> code_review -> done        (blocked from any status; a return goes to todo)
+todo -> implement -> review -> done        (blocked from any status; a return goes to todo)
 ```
 
 | Skill | What it does |
 |---|---|
-| `mark-tasks` | Orchestrator: picks a ready task, runs the slice gate, drives the phases and the statuses, asks for the user's ok after the test review and before `done`, handles returns to earlier stages (`stale.txt`) |
-| `write-tests` | Tests of a task from its cases, run to see them fail (red check) |
-| `review-tests` | Review of the tests against the cases, in a clean context |
-| `write-code` | Code of a task until the approved tests pass |
-| `review-code` | Review of the code against the slice and the tests, in a clean context |
+| `mark-tasks` | Orchestrator: picks a ready task, runs the feature gate, routes the acceptance task to `write-acceptance` and the rest to `implement-task`, drives the statuses, asks for the user's ok before `done`, handles returns (`stale.txt`) |
+| `write-acceptance` | Translates the Gherkin scenarios into executable acceptance tests listed in `acceptance-tests.txt`, runs them red, stops for the user's verification |
+| `implement-task` | Code of a task until the acceptance tests pass, plus the agent's own unit/integration tests — within the freedom map |
+| `review-task` | Review of the acceptance tests and the code against the spec, the scenarios and the freedom map, in a clean context; the report has an "Acceptance tests" and a "Code" block |
+
+The freedom map `freedom-map.yml` in the project root lists module globs by zone: `green` (full freedom), `yellow` (freedom while the acceptance tests are green), `red` (engineer approval required); unlisted paths count as red. `implement-task` stops on a red touch without approval; `review-task` verifies the zones of every touched file.
 
 ## confirmation
 
@@ -139,7 +139,7 @@ Confirmation stage: runs after every task is `done`. Reviews run in a separate a
 |---|---|
 | `write-docs` | Updates the project's own documentation by its conventions (README, docs, API, CHANGELOG, comments), then stops for the user's ok |
 | `review-docs` | Review of the documentation against the code, in a clean context |
-| `review-feature` | Full review: criteria met with evidence, every case tested, checks green, docs match code, no `stale.txt`, nothing outside the slices. Ends with a report in which every line links to the spec provision and to the evidence (`file:line`, a test, a command), so the user can verify it |
+| `review-feature` | Full review: criteria met with evidence, every scenario tested, checks green, docs match code, no `stale.txt`, nothing outside the feature's scope. Ends with a report in which every line links to the spec provision and to the evidence (`file:line`, a test, a command), so the user can verify it |
 
 ## retro
 

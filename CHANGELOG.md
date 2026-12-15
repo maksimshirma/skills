@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+- The spec is now one vertical behaviour: a single user-visible capability that flows through all layers of the app and can be observed in the running one. Slices are gone — the skill `spec-slice`, the `slices/` and `cases/` folders and the task field `slice` are removed; several behaviours mean several features.
+- New format `docs/<feature>/acceptance.feature`: Gherkin acceptance scenarios written by `spec-cases` and reviewed by `cases-review`. Tags: entry point (`@api`, `@ui`, ...), criterion coverage (`@ac<N>`, pointing at the spec's numbered criteria) and scenario id (`@s<N>`, referenced by tasks). The spec template lost the "Slices" section; its acceptance criteria are numbered `AC1..ACn`.
+- The human part of the pipeline ends at `cases-review`: spec and Gherkin scenarios approved by the user, then the agent works from artifacts. `spec-tasks` cuts the tasks on its own — first an acceptance task (`kind: "acceptance"`), then implementation tasks (`scenarios: ["s<N>"]`), every task depending on the acceptance task directly or through the chain.
+- New skill `write-acceptance` (set `implementation`): executes the acceptance task — translates the scenarios into executable acceptance tests listed in `docs/<feature>/acceptance-tests.txt`, runs them red and stops at the human gate (the user verifies the tests are correct before the feature continues). After the ok the tests are untouchable; an edit is a return.
+- Implementation phases merged: `write-tests`, `review-tests`, `write-code` and `review-code` are replaced by `implement-task` (code until the acceptance tests pass, plus the agent's own unit/integration tests, within the freedom map) and `review-task` (one clean-context review with an "Acceptance tests" and a "Code" block; the acceptance-test block carries the fitting checklist: softened assertion, mock of the thing under test, lost negative, "does not crash" only, expected copied from the code). Task statuses `tests`, `test_review`, `code`, `code_review` are replaced by `implement`, `review` (existing `tasks.json` files must be updated).
+- Freedom map: `freedom-map.yml` in the project root with `green`/`yellow`/`red` globs (unlisted = red). `implement-task` enforces it (a red touch needs the user's approval), `review-task` verifies it.
+- `check.mjs` gates the Gherkin file (tags, steps, coverage), the numbered spec criteria and the new tasks schema (acceptance task, scenario references); `spec-branch` commits spec, scenarios and tasks as the handoff commit.
+
 ## 0.8.0
 
 - New set `confirmation`: `write-docs` (updates the project's own documentation by its conventions, then the user's ok), `review-docs` (clean-context review against the code) and `review-feature` (full review in a clean context; the report cites the spec provision and the evidence for every check, so the user can verify it).

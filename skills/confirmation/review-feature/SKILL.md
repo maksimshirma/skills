@@ -15,18 +15,18 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 
 ## Inputs
 
-- `docs/<feature>/spec.md`, the slices, the cases and `tasks.json`;
+- `docs/<feature>/spec.md`, `acceptance.feature`, `acceptance-tests.txt` and `tasks.json`;
 - the whole diff of the feature, including the documentation;
 - the project's instruction files and its checks (tests, typecheck, lint).
 
 ## Checks
 
-1. Every acceptance criterion of the spec and the slices is met, with evidence: a test, a command, a place in code.
-2. Every case has a test and the tests are green.
+1. Every acceptance criterion of the spec is met, with evidence: a test, a command, a place in code.
+2. Every Gherkin scenario has a green acceptance test.
 3. The project's checks (tests, typecheck, lint) are green; run them, do not trust a past run.
 4. The documentation matches the code.
 5. There is no `stale.txt` content, no open questions, every task is `done`.
-6. The diff holds nothing outside the slices.
+6. The diff holds nothing outside the feature's scope.
 
 Checks beyond these are the project's own business and come from its instruction files.
 
@@ -44,7 +44,7 @@ Verdict: PASS | FAIL        isolation: yes | no
 ...
 
 ## 1. Acceptance criteria
-- AC1 — [spec](docs/<feature>/spec.md#acceptance-criteria): "<criterion>" — met — `src/file.ts:42`, test `TC-001-2` (`test/file.test.ts:17`), command `npm test` -> 12 passed
+- AC1 — [spec](docs/<feature>/spec.md#acceptance-criteria): "<criterion>" — met — `src/file.ts:42`, scenario `s1` test (`test/file.test.ts:17`), command `npm test` -> 12 passed
 ```
 
 Every item links to the spec provision (file and anchor) and to the evidence (`file:line`, a test, or a command with its output), so the user can check each one. FAIL when any check is not met or not done.
