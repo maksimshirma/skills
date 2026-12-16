@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- Review history: every review with a rework loop (`spec-review`, `cases-review`, `review-task`, `review-docs`) appends its result to a review log `docs/<feature>/reviews/<subject>.md` (subject: `spec`, `cases`, `<task-id>`, `docs`) as the next `## Round <N>`; each review skill carries the canonical file shape (header, round block, `Fixes` block) in a "Review log" section. The skill that fixes the findings (`spec-write`, `spec-cases`, `implement-task`, `write-acceptance`, `write-docs`) records what each fix changed under the last round (`Fixes (<skill>):`, one `<place> — <what changed>` line per finding). The next round gets the log as an input and checks that every earlier finding is resolved in the artifact itself, not only answered in the log. `review-feature` stays one-shot: its findings return through the stage loops that carry their own logs.
+
 ## 0.11.0
 
 - `spec-cases`: rules for `Then` quality — an exact expectation (concrete values/identifiers/counts from the spec, explicit cardinality) and a named observation point for every `Then`; internal invariants without a boundary view need a spec Decision with an observable proxy. New process steps: self-check before `cases-review` (fail-on-wrong-implementation simulation, value provenance, observation point) and rework after a FAIL (sweep the whole file for the finding's class, simulate before resending).

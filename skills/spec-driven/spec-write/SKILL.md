@@ -41,7 +41,7 @@ When a step runs grilling or asks for an "ok" and `AskUserQuestion` is in your t
    Repeat until "Open questions" is empty.
 6. **Cleanup.** Remove all template comments.
 7. **Check.** Run `spec-check` on `docs/<feature>/spec.md`. On FAIL show the reasons and propose fixes; edit only with consent. Over the limit: propose what to cut from scope or split into a separate feature; the user decides.
-8. **Review.** After PASS run `spec-review` (a separate agent with a clean context). FAIL: show the findings, fix the spec with the user's consent, run `spec-check` and `spec-review` again.
+8. **Review.** After PASS run `spec-review` (a separate agent with a clean context). FAIL: show the findings, fix the spec with the user's consent, record the fixes under the last `## Round` in `docs/<feature>/reviews/spec.md` — `Fixes (spec-write):` and one `<place> — <what changed>` line per finding — then run `spec-check` and `spec-review` again.
 9. **Gate.** Show the final spec (or the diff) and ask for an explicit "ok" to move on to `spec-cases`. No PASS, no review PASS and no "ok" means no next stage.
 
 ## Rules

@@ -61,6 +61,8 @@ spec-write -> spec-check -> spec-review -> spec-cases -> cases-review -> spec-ta
 
 Work resumes from artifacts (task statuses, gate results, `stale.txt`), never from chat memory.
 
+Reviews keep a log. Every round of `spec-review`, `cases-review`, `review-task` and `review-docs` appends its result to `docs/<feature>/reviews/<subject>.md` (subject: `spec`, `cases`, `<task-id>`, `docs`) as the next `## Round <N>`; the skill that fixes the findings (`spec-write`, `spec-cases`, `implement-task`, `write-acceptance`, `write-docs`) records what each fix changed under the same round; the next round gets the log and checks that every earlier finding is resolved in the artifact itself. `review-feature` stays one-shot: its findings return through the stage loops that carry their own logs.
+
 Return rule for a defect found at stage N that comes from an earlier stage M:
 
 1. Stop the work. The miss is logged by `retro-capture` with `stage` = M and `caughtStage` = N.
@@ -98,6 +100,7 @@ docs/<feature>/             # kebab-case, one vertical behaviour
   acceptance.feature        # Gherkin scenarios, no size limit
   acceptance-tests.txt      # executable acceptance test files, one path per line (written at implementation)
   tasks.json
+  reviews/                  # review logs, one file per subject: spec.md, cases.md, <task-id>.md, docs.md
 ```
 
 Templates: `skills/spec-driven/spec-write/templates/spec.md`, `skills/spec-driven/spec-cases/templates/acceptance.feature`.

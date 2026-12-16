@@ -54,7 +54,7 @@ When a step asks for an "ok" and `AskUserQuestion` is in your tool list, ask thr
 5. **Check.** Run the script on the file. FAIL: show the reasons, propose a fix, edit with consent.
 6. **Self-check.** Over every scenario: (a) would each `Then` fail on a wrong implementation — name one wrong behaviour it catches; (b) every concrete value comes from the spec; (c) each `Then` says where it is observed. Findings fixed here cost one edit; the same findings in review cost a round.
 7. **Next.** Review with `cases-review`, then `spec-tasks`.
-8. **Rework.** After a FAIL from `cases-review`: for each finding, name its class and sweep the whole file for other instances of that class; never patch the letter of a finding without simulating the changed `Then` against a wrong implementation; re-run the self-check over the entire file, not only the flagged lines.
+8. **Rework.** After a FAIL from `cases-review`: for each finding, name its class and sweep the whole file for other instances of that class; never patch the letter of a finding without simulating the changed `Then` against a wrong implementation; re-run the self-check over the entire file, not only the flagged lines. Record the fixes under the last `## Round` in `docs/<feature>/reviews/cases.md`: `Fixes (spec-cases):` and one `<place> — <what changed>` line per finding.
 
 ## Rules
 

@@ -34,7 +34,7 @@ Paths are gitignore-style globs; a path listed in no zone counts as red. The fil
 2. **Implement.** The smallest change that does the task's `goal` and meets its `criteria`, following the project's conventions. Add unit and integration tests of your own where they pay off.
 3. **Run.** The acceptance tests, then the project's checks (the whole test suite, typecheck, lint). Fix failures in the code, within the task.
 4. **Freedom map.** List the touched files (`git status`) and sort them by zone. A red file, or a file no zone lists, outside an approval the user already gave: stop, show the list and ask — approve the touch or take the change back.
-5. **Report.** What changed (files and why); the green run of the acceptance tests; the touched files by zone, red ones marked with the user's approval.
+5. **Report.** What changed (files and why); the green run of the acceptance tests; the touched files by zone, red ones marked with the user's approval. A run that answers the findings of a review round records them under the last `## Round` in `docs/<feature>/reviews/<task-id>.md`: `Fixes (implement-task):` and one `<place> — <what changed>` line per finding.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 {
   "name": "maksimshirma-skills",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Maksim Shirma's agent skills, grouped into sets. spec-driven: one vertical feature per spec -> review -> Gherkin acceptance scenarios, all decided by the user, then agent-cut tasks and the branch. implementation: the acceptance task translates the scenarios into red tests behind a human gate, then code, review and a freedom map. confirmation: documentation, its review and a full review with a verifiable report. retro: retrospective over the log of an agent's recurring mistakes, any agent and any project. planning: planning structure of a year in an Obsidian vault.",
   "author": {
     "name": "Maksim Shirma"

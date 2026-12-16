@@ -26,4 +26,5 @@ Entry: every task of the feature is `done`. Not so: stop and say what is left.
 - Document only what the code does now; no plans, no behaviour that was not built.
 - Create new documents only where the project's conventions ask for them.
 - Never change code in this step; a code defect found on the way goes back to the implementation stage.
+- After a FAIL of `review-docs`: fix by these rules and record the fixes under the last `## Round` in `docs/<feature>/reviews/docs.md`: `Fixes (write-docs):` and one `<place> — <what changed>` line per finding.
 - Commit only when the user asks.

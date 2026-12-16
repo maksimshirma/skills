@@ -36,3 +36,4 @@ An acceptance test is the executable form of a scenario `@s<N>`. Rules:
 - A test asserts what the scenario's `Then` says, nothing more and nothing invented; a scenario that is unclear: ask, do not guess.
 - Do not weaken an assertion to make a test fit or pass the gate.
 - Touch only test files, test helpers and `acceptance-tests.txt`.
+- A FAIL of `review-task` on the tests is fixed here by these rules, the user in the loop for every change of an approved test; the fixes are recorded under the last `## Round` in `docs/<feature>/reviews/<task-id>.md`: `Fixes (write-acceptance):` and one `<place> — <what changed>` line per finding.
