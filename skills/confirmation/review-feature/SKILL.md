@@ -27,6 +27,7 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 4. The documentation matches the code.
 5. There is no `stale.txt` content, no open questions, every task is `done`.
 6. The diff holds nothing outside the feature's scope.
+7. Every rule of the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...) holds: each rule is either verified by a command you ran or cited with evidence (`file:line`) in this report. A rule with neither counts as not done.
 
 Checks beyond these are the project's own business and come from its instruction files.
 

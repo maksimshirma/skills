@@ -17,10 +17,10 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 
 - the spec `docs/<feature>/spec.md` and the scenarios `docs/<feature>/acceptance.feature`;
 - the acceptance tests: the files listed in `docs/<feature>/acceptance-tests.txt`;
-- the implement report (the red run at the start, the green run, the touched files by zone);
+- the implement report (the green run; the red run is the artifact `docs/<feature>/red-run.txt`);
 - the review log `docs/<feature>/reviews/<task-id>.md`, when it exists: every earlier round with its findings and the fixes that answered them;
 - the diff of the code;
-- the freedom map and the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...).
+- the freedom map, `docs/<feature>/approvals.txt` and the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...).
 
 ## What to check
 
@@ -30,7 +30,7 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 
 - Every scenario of the feature has a test, found by its `@s<N>` id; no scenario is skipped or merged away.
 - Each test follows its scenario: `Given` is the setup, `When` performed in order, the assertions match `Then`, the test goes through the entry the scenario tags name.
-- The red evidence exists: the tests failed before the code of the feature (the red run of `write-acceptance`), for the missing behaviour, not for a setup or import error.
+- The red evidence exists as the artifact `docs/<feature>/red-run.txt` (the saved red run of `write-acceptance`), failing for the missing behaviour, not for a setup or import error; a missing, green or rewritten-to-pass artifact is a finding.
 - No accommodation of the code: no softened assertion, no mock of the thing under test, no lost negative case, no assertion that only checks "does not crash", no expected value copied from the implementation.
 - No acceptance test checks behaviour no scenario asks for.
 - The approved acceptance tests are unchanged; a change means a return via `mark-tasks`, not a fix here.
@@ -41,7 +41,7 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 - Review from the invariants and the acceptance criteria: where could this code break what must never change? Agent code is clean and well organized, so best practices say nothing — look at the boundaries, security and additions the agent made on its own.
 - The tests pass and were not changed to fit the code.
 - Nothing is done outside the feature's scope: no extra features, no unrelated refactoring.
-- The freedom map holds: touched files sit in green, or in yellow with the acceptance tests green, or carry the user's recorded approval; a file outside the task's area is a sign of drift.
+- The freedom map holds: run the zones check from the project root (`node <mark-tasks skill folder>/scripts/check.mjs zones docs/<feature>`, `--base <rev>` over committed work) — it must PASS; yellow-zone files additionally need the green acceptance run in the report, and every approvals.txt line must trace back to a real user approval. A file outside the task's area is a sign of drift.
 - The agent's own unit and integration tests show none of the accommodation patterns either.
 - The code follows the project's conventions and instruction files; no secrets, no obvious security problem, no dead or duplicated code introduced.
 - A result the agent was surely confident about still has to be correct: check the logic, not the explanation.

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Mechanical checks for docs/<feature>/{spec.md, acceptance.feature, acceptance-tests.txt, tasks.json}.
-// Usage: node check.mjs <file> [<file>...]
+// Mechanical checks for docs/<feature>/{spec.md, acceptance.feature, acceptance-tests.txt, red-run.txt, tasks.json}.
+// Usage: node check.mjs <file> [<file>...] | zones <docs/<feature>> [--base <rev>]
 // Exit 0 = all PASS, 1 = at least one FAIL, 2 = usage error.
 
+import { execSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +39,7 @@ function kindOf(file) {
   if (name === "stale.txt") return "stale";
   if (name === "acceptance-tests.txt") return "acceptance-tests";
   if (name === "acceptance.feature") return "feature";
+  if (name === "red-run.txt") return "red-run";
   return null;
 }
 
@@ -71,7 +73,23 @@ function checkAcceptanceTests(file, errors, info) {
     seen.add(line);
     if (!existsSync(resolve(line))) errors.push(`file not found (from the project root): ${line}`);
   }
+  if (!existsSync(join(featureDir(file), "red-run.txt"))) {
+    errors.push("red-run.txt not found next to acceptance-tests.txt: write-acceptance saves the red run there");
+  }
   info.push(`acceptance test files: ${lines.length}`);
+}
+
+// docs/<feature>/red-run.txt is the red run saved by write-acceptance: the header lines
+// `run at:`, `command:`, `exit code:` followed by the raw runner output.
+function checkRedRun(file, errors, info) {
+  const text = readFileSync(file, "utf8");
+  if (!text.trim()) errors.push("empty red run");
+  if (!/^run at:\s*\S/m.test(text)) errors.push('no "run at: <timestamp>" line');
+  if (!/^command:\s*\S/m.test(text)) errors.push('no "command: <cmd>" line');
+  const code = text.match(/^exit code:\s*(\d+)\s*$/m);
+  if (!code) errors.push('no "exit code: <n>" line');
+  else if (Number(code[1]) === 0) errors.push("exit code 0: the run was green, not red");
+  info.push("red run saved");
 }
 
 // Numbers of the spec criteria `- [ ] AC<n>: ...` (comments stripped by the caller).
@@ -420,25 +438,190 @@ function checkTasks(file, errors, info) {
   );
 }
 
+// zones <docs/<feature>> [--base <rev>]: freedom-map enforcement.
+// Reads freedom-map.yml in the project root (cwd), takes the changed files (git status plus
+// git diff --base, default HEAD) and sorts them by zone. Precedence on multi-zone paths:
+// red beats yellow beats green. A path in no zone counts as red. A red or unlisted path passes
+// only with a line `path — reason — approved by <name>, YYYY-MM-DD` in docs/<feature>/approvals.txt.
+// Files under docs/ are pipeline artifacts, not code: skipped. No freedom-map.yml (or no globs
+// in it): every path counts as green, said out loud — same as the skill prose.
+
+// Minimal flat YAML: zone keys (green/yellow/red) with `- glob` items; other keys are ignored.
+export function parseFreedomMap(text) {
+  const zones = { green: [], yellow: [], red: [] };
+  let cur = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.replace(/(^|\s)#.*$/, "").trimEnd();
+    if (!line.trim()) continue;
+    if (/^\s*-\s/.test(line)) {
+      if (cur) zones[cur].push(line.match(/^\s*-\s*(.+)$/)[1].trim().replace(/^["']|["']$/g, ""));
+      continue;
+    }
+    const head = line.match(/^([A-Za-z][\w-]*):/);
+    cur = head && zones[head[1]] ? head[1] : null;
+  }
+  return zones;
+}
+
+// Gitignore-style path globs: `*` and `?` stay inside a segment, a standalone `**` crosses segments.
+export function globToRegex(glob) {
+  const parts = glob.split("/").map((seg) => {
+    if (seg === "**") return ".*";
+    let s = "";
+    for (const ch of seg) {
+      if (ch === "*") s += "[^/]*";
+      else if (ch === "?") s += "[^/]";
+      else s += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+    return s;
+  });
+  return new RegExp(`^${parts.join("/")}$`);
+}
+
+// Only the path before the first " — " is structural; the rest is free text for the human.
+export function parseApprovals(text) {
+  const approvals = new Map();
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const sep = line.indexOf(" — ");
+    const path = (sep === -1 ? line : line.slice(0, sep)).trim();
+    approvals.set(path, sep === -1 ? "" : line.slice(sep + 3).trim());
+  }
+  return approvals;
+}
+
+const ZONE_PRECEDENCE = ["red", "yellow", "green"];
+
+function zoneOf(path, compiled) {
+  for (const zone of ZONE_PRECEDENCE) {
+    if (compiled[zone].some((re) => re.test(path))) return zone;
+  }
+  return null;
+}
+
+function changedFiles(base, errors, info) {
+  const files = new Set();
+  const run = (cmd) => {
+    try {
+      return execSync(cmd, { encoding: "utf8" }).toString();
+    } catch (e) {
+      errors.push(`git failed: ${String(e.stderr?.toString() ?? e.message).split("\n")[0]}`);
+      return "";
+    }
+  };
+  for (const line of run("git status --porcelain -uall").split("\n")) {
+    const p = line.slice(3).trim().replace(/^"|"$/g, "").split(" -> ").pop();
+    if (p) files.add(p);
+  }
+  // A repo with no commits yet has no HEAD to diff against; git status already covers the work.
+  let haveBase = false;
+  try {
+    execSync(`git rev-parse --verify --quiet ${base}~0`, { stdio: ["ignore", "ignore", "ignore"] });
+    haveBase = true;
+  } catch {}
+  if (haveBase) {
+    for (const line of run(`git diff --name-only ${base}`).split("\n")) {
+      if (line.trim()) files.add(line.trim());
+    }
+  } else if (base !== "HEAD") {
+    errors.push(`base revision not found: ${base}`);
+  } else {
+    info.push("no commits yet: git status only");
+  }
+  return [...files];
+}
+
+export function checkZones(featureArg, base, errors, info) {
+  const feature = resolve(featureArg);
+  const name = basename(feature);
+  if (!KEBAB.test(name)) errors.push(`feature folder "${name}" is not kebab-case`);
+  checkStale(feature, errors);
+
+  const mapFile = resolve("freedom-map.yml");
+  if (!existsSync(mapFile)) {
+    info.push("freedom-map.yml not found: every path counts as green; propose creating the map");
+    return;
+  }
+  const zones = parseFreedomMap(readFileSync(mapFile, "utf8"));
+  if (![...zones.green, ...zones.yellow, ...zones.red].length) {
+    info.push("freedom-map.yml has no zone globs: every path counts as green");
+    return;
+  }
+  const compiled = {
+    green: zones.green.map(globToRegex),
+    yellow: zones.yellow.map(globToRegex),
+    red: zones.red.map(globToRegex),
+  };
+  const approvalsFile = join(feature, "approvals.txt");
+  const approvals = existsSync(approvalsFile) ? parseApprovals(readFileSync(approvalsFile, "utf8")) : new Map();
+
+  const files = changedFiles(base, errors, info).filter((f) => !f.startsWith("docs/")).sort();
+  const counts = {};
+  for (const path of files) {
+    const zone = zoneOf(path, compiled);
+    if (zone === "green" || zone === "yellow") {
+      info.push(`${zone}\t${path}`);
+      counts[zone] = (counts[zone] ?? 0) + 1;
+      continue;
+    }
+    if (approvals.has(path)) {
+      info.push(`approved\t${path}${approvals.get(path) ? ` (${approvals.get(path)})` : ""}`);
+      counts.approved = (counts.approved ?? 0) + 1;
+      continue;
+    }
+    errors.push(
+      `${path} — ${zone === "red" ? "red zone" : "listed in no zone (counts as red)"} without an approval line in approvals.txt`,
+    );
+  }
+  info.push(
+    `changed files: ${files.length}` +
+      ["green", "yellow", "approved"].map((z) => `; ${z}: ${counts[z] ?? 0}`).join(""),
+  );
+}
+
+function zonesMain(args) {
+  let feature = null;
+  let base = "HEAD";
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--base") base = args[++i] ?? "";
+    else feature = args[i];
+  }
+  if (!feature) {
+    console.error("usage: node check.mjs zones <docs/<feature>> [--base <rev>]");
+    return 2;
+  }
+  const errors = [];
+  const info = [];
+  checkZones(feature, base, errors, info);
+  console.log(`${errors.length ? "FAIL" : "PASS"} zones ${feature}`);
+  for (const i of info) console.log(`  ${i}`);
+  for (const e of errors) console.log(`  - ${e}`);
+  return errors.length ? 1 : 0;
+}
+
 export function check(arg) {
   const file = resolve(arg);
   const errors = [];
   const info = [];
   const kind = kindOf(file);
   if (!existsSync(file)) errors.push("file not found");
-  else if (!kind) errors.push("not spec.md, acceptance.feature, acceptance-tests.txt, tasks.json or stale.txt");
+  else if (!kind) errors.push("not spec.md, acceptance.feature, acceptance-tests.txt, red-run.txt, tasks.json or stale.txt");
   else if (kind === "tasks") checkTasks(file, errors, info);
   else if (kind === "feature") checkFeatureFile(file, errors, info);
   else if (kind === "acceptance-tests") checkAcceptanceTests(file, errors, info);
+  else if (kind === "red-run") checkRedRun(file, errors, info);
   else if (kind === "stale") checkStale(dirname(file), errors);
   else checkMarkdown(file, kind, errors, info);
   if (kind && kind !== "stale" && existsSync(file)) checkStale(featureDir(file), errors);
   return { arg, kind, errors, info };
 }
 
-function main(files) {
+function main(args) {
+  if (args[0] === "zones") return zonesMain(args.slice(1));
+  const files = args;
   if (!files.length) {
-    console.error("usage: node check.mjs <spec.md|acceptance.feature|acceptance-tests.txt|tasks.json|stale.txt> [...]");
+    console.error("usage: node check.mjs <spec.md|acceptance.feature|acceptance-tests.txt|red-run.txt|tasks.json|stale.txt> [...] | zones <docs/<feature>> [--base <rev>]");
     return 2;
   }
   let failed = false;

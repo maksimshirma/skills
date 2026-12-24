@@ -17,6 +17,8 @@ node <skill folder>/scripts/check.mjs docs/<feature>/tasks.json
 
 It prints the status summary and the list of ready tasks. It FAILs while `docs/<feature>/stale.txt` is not empty.
 
+The same script also gates the freedom map: `node <skill folder>/scripts/check.mjs zones docs/<feature>` (`--base <rev>` to cover committed work) sorts the changed files by zone and FAILs on a red or unlisted path without a line in `docs/<feature>/approvals.txt`. `implement-task` runs it before reporting, `review-task` before its verdict.
+
 ## Schema
 
 See `spec-tasks`: `{ id, title, goal, criteria, status, dependsOn }` plus the optional `kind: "acceptance"` and `scenarios`. This skill never changes task content (`title`, `kind`, `goal`, `criteria`, `dependsOn`, `scenarios`), only `status`. A content change is proposed to the user and applied after their "ok".
