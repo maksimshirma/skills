@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+- Freedom-map enforcement is now a script gate, not prose: `check.mjs zones docs/<feature> [--base <rev>]` (both copies: `spec-check` and `mark-tasks`) reads `freedom-map.yml` in the project root, takes the changed files (`git status` plus `git diff --base`) and prints each with its zone; a red or unlisted path FAILs unless `docs/<feature>/approvals.txt` carries its line. Approvals are artifacts: `path — reason — approved by <name>, YYYY-MM-DD`, written down by `implement-task` after the user's explicit yes; removing the line revokes the approval. `implement-task` runs the check before reporting (step 4), `review-task` requires its PASS in the verdict.
+- Red runs are machine artifacts: `write-acceptance` saves the failing run to `docs/<feature>/red-run.txt` (`run at:` / `command:` / `exit code:` headers plus the raw runner output) instead of retelling it. `check.mjs` validates the artifact (non-empty, headers present, exit code non-zero) and FAILs `acceptance-tests.txt` when `red-run.txt` is missing; `review-task` reads the artifact, not the report's summary.
+- `review-feature` gains a conventions check: every rule of the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...) is either verified by a command the reviewer ran or cited with evidence (`file:line`) in the report; a rule with neither counts as not done.
+- Repo principle "Gates are code" recorded in the repo `CLAUDE.md`: every pipeline gate must be an executable check, prose carries only what no machine can check, machine artifacts over retold results.
+
 ## 0.12.0
 
 - Review history: every review with a rework loop (`spec-review`, `cases-review`, `review-task`, `review-docs`) appends its result to a review log `docs/<feature>/reviews/<subject>.md` (subject: `spec`, `cases`, `<task-id>`, `docs`) as the next `## Round <N>`; each review skill carries the canonical file shape (header, round block, `Fixes` block) in a "Review log" section. The skill that fixes the findings (`spec-write`, `spec-cases`, `implement-task`, `write-acceptance`, `write-docs`) records what each fix changed under the last round (`Fixes (<skill>):`, one `<place> — <what changed>` line per finding). The next round gets the log as an input and checks that every earlier finding is resolved in the artifact itself, not only answered in the log. `review-feature` stays one-shot: its findings return through the stage loops that carry their own logs.

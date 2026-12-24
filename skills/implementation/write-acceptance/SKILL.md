@@ -27,7 +27,7 @@ An acceptance test is the executable form of a scenario `@s<N>`. Rules:
 2. **Conventions.** Find the project's test framework and layout. None found: propose one and wait for the user's decision.
 3. **Write.** One test per scenario, the scenario id in the test name (`s1`, `TC-s1` or the framework's closest form). `Given` is the setup, `When` the calls and actions in order, `Then` the assertion, through the entry the scenario tags name.
 4. **List.** Append every created or changed test file to `docs/<feature>/acceptance-tests.txt`, one path per line, relative to the project root (create the file if missing). This list is what `spec-check` validates and `implement-task` runs.
-5. **Red run.** Run the tests and record the output. Every test must fail for the missing behaviour. Fix syntax, import or setup errors in the tests. A test that already passes: it tests nothing or the behaviour exists — stop and ask the user.
+5. **Red run.** Run the tests and save the run as a machine artifact `docs/<feature>/red-run.txt`: the lines `run at: <ISO date-time>`, `command: <the command>`, `exit code: <code>`, then the raw runner output verbatim. Every test must fail for the missing behaviour. Fix syntax, import or setup errors in the tests and re-run, rewriting the artifact. A test that already passes: it tests nothing or the behaviour exists — stop and ask the user.
 6. **Human gate.** Show the user the tests and the red run (`scenario id -> test name -> failure`) and ask for an "ok" that the tests are correct. This "ok" is mandatory: nothing of the feature continues without it. Remarks: fix the tests and repeat the red run.
 
 ## Rules
@@ -35,5 +35,5 @@ An acceptance test is the executable form of a scenario `@s<N>`. Rules:
 - Never write or change production code in this task.
 - A test asserts what the scenario's `Then` says, nothing more and nothing invented; a scenario that is unclear: ask, do not guess.
 - Do not weaken an assertion to make a test fit or pass the gate.
-- Touch only test files, test helpers and `acceptance-tests.txt`.
+- Touch only test files, test helpers, `acceptance-tests.txt` and `red-run.txt`.
 - A FAIL of `review-task` on the tests is fixed here by these rules, the user in the loop for every change of an approved test; the fixes are recorded under the last `## Round` in `docs/<feature>/reviews/<task-id>.md`: `Fixes (write-acceptance):` and one `<place> — <what changed>` line per finding.
