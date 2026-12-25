@@ -446,9 +446,11 @@ function checkTasks(file, errors, info) {
 // Files under docs/ are pipeline artifacts, not code: skipped. No freedom-map.yml (or no globs
 // in it): every path counts as green, said out loud — same as the skill prose.
 
-// Minimal flat YAML: zone keys (green/yellow/red) with `- glob` items; other keys are ignored.
+// Minimal flat YAML: zone keys (green/yellow/red) with `- glob` items, plus the optional
+// scalar `canonical: <path>`; other keys are ignored.
 export function parseFreedomMap(text) {
   const zones = { green: [], yellow: [], red: [] };
+  let canonical = null;
   let cur = null;
   for (const raw of text.split("\n")) {
     const line = raw.replace(/(^|\s)#.*$/, "").trimEnd();
@@ -457,10 +459,15 @@ export function parseFreedomMap(text) {
       if (cur) zones[cur].push(line.match(/^\s*-\s*(.+)$/)[1].trim().replace(/^["']|["']$/g, ""));
       continue;
     }
-    const head = line.match(/^([A-Za-z][\w-]*):/);
-    cur = head && zones[head[1]] ? head[1] : null;
+    const head = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
+    if (head && head[1] === "canonical") {
+      canonical = head[2].trim().replace(/^["']|["']$/g, "") || null;
+      cur = null;
+    } else {
+      cur = head && zones[head[1]] ? head[1] : null;
+    }
   }
-  return zones;
+  return { ...zones, canonical };
 }
 
 // Gitignore-style path globs: `*` and `?` stay inside a segment, a standalone `**` crosses segments.
@@ -543,7 +550,11 @@ export function checkZones(featureArg, base, errors, info) {
     info.push("freedom-map.yml not found: every path counts as green; propose creating the map");
     return;
   }
-  const zones = parseFreedomMap(readFileSync(mapFile, "utf8"));
+  const { canonical, ...zones } = parseFreedomMap(readFileSync(mapFile, "utf8"));
+  if (canonical) {
+    if (existsSync(resolve(canonical))) info.push(`canonical: ${canonical}`);
+    else errors.push(`canonical path not found: ${canonical} — the reference rotted; ask the user to re-point or drop it`);
+  }
   if (![...zones.green, ...zones.yellow, ...zones.red].length) {
     info.push("freedom-map.yml has no zone globs: every path counts as green");
     return;

@@ -21,6 +21,8 @@ red:     # engineer approval required
 
 Paths are gitignore-style globs; a path listed in no zone counts as red. The file is missing: propose creating it to the user, never create it silently; until it exists treat every path as green and say so in the report. Changing the map itself needs the user's ok.
 
+`canonical: <path>` in the same file (optional, set by the user) names the project's reference: one or two real vertical features that passed this pipeline and live under acceptance tests. Read it before implementing and write new code in its form — decreasing abstraction, stepdown; a fork where the reference form and the task pull apart: stop and ask. The zones check FAILs when the path stops existing.
+
 An approval is an artifact, not chat memory. A user-approved touch of a red or unlisted path (the map included) is recorded in `docs/<feature>/approvals.txt`, one line: `path — reason — approved by <name>, YYYY-MM-DD` (name and date said by the user). Removing the line revokes the approval.
 
 ## Inputs
@@ -28,7 +30,7 @@ An approval is an artifact, not chat memory. A user-approved touch of a red or u
 - the task from `docs/<feature>/tasks.json`;
 - the spec and, for the task's `scenarios`, their Gherkin definitions in `acceptance.feature`;
 - the acceptance tests: the files listed in `docs/<feature>/acceptance-tests.txt`;
-- the freedom map and the project's instruction files and conventions.
+- the freedom map (zones and the `canonical:` reference, when set) and the project's instruction files and conventions.
 
 ## Process
 
