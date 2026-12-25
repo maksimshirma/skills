@@ -28,6 +28,18 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 5. There is no `stale.txt` content, no open questions, every task is `done`.
 6. The diff holds nothing outside the feature's scope.
 7. Every rule of the project's instruction files (`CLAUDE.md`, `AGENTS.md`, ...) holds: each rule is either verified by a command you ran or cited with evidence (`file:line`) in this report. A rule with neither counts as not done.
+8. A smell scan artifact exists: `docs/<feature>/smell.txt`, written by the script below. Its findings are refactor task candidates for the report, each citing the artifact; a missing artifact counts as not done, findings themselves never turn the verdict.
+
+## Smell scan
+
+`scripts/smell.mjs` in this skill's folder (Node, no dependencies). Run from the project root:
+
+```bash
+node <skill folder>/scripts/smell.mjs docs/<feature>                          # autodetects jscpd (.jscpd.json or a "jscpd" key in package.json)
+node <skill folder>/scripts/smell.mjs docs/<feature> -- <scanner command>    # any stack's scanner, explicit
+```
+
+It saves the raw scanner output to `docs/<feature>/smell.txt`; no scanner configured is recorded as a loud skip in the same artifact. The scanner is the project's own business: thresholds and config live in the project, not in this plugin.
 
 Checks beyond these are the project's own business and come from its instruction files.
 

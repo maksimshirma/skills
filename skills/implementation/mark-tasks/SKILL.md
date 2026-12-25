@@ -17,7 +17,7 @@ node <skill folder>/scripts/check.mjs docs/<feature>/tasks.json
 
 It prints the status summary and the list of ready tasks. It FAILs while `docs/<feature>/stale.txt` is not empty.
 
-The same script also gates the freedom map: `node <skill folder>/scripts/check.mjs zones docs/<feature>` (`--base <rev>` to cover committed work) sorts the changed files by zone and FAILs on a red or unlisted path without a line in `docs/<feature>/approvals.txt`. `implement-task` runs it before reporting, `review-task` before its verdict.
+The same script also gates the freedom map: `node <skill folder>/scripts/check.mjs zones docs/<feature>` (`--base <rev>` to cover committed work) sorts the changed files by zone and FAILs on a red or unlisted path without a line in `docs/<feature>/approvals.txt`, and on a `canonical:` reference that stopped existing. `implement-task` runs it before reporting, `review-task` before its verdict.
 
 ## Schema
 

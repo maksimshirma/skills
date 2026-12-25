@@ -42,6 +42,7 @@ The author of an artifact checks it badly, so the review runs in a separate agen
 - The tests pass and were not changed to fit the code.
 - Nothing is done outside the feature's scope: no extra features, no unrelated refactoring.
 - The freedom map holds: run the zones check from the project root (`node <mark-tasks skill folder>/scripts/check.mjs zones docs/<feature>`, `--base <rev>` over committed work) — it must PASS; yellow-zone files additionally need the green acceptance run in the report, and every approvals.txt line must trace back to a real user approval. A file outside the task's area is a sign of drift.
+- The map sets `canonical:`: does the code follow the reference's form — decreasing abstraction, stepdown? Name deviations line by line; structural patterns only, below that altitude is the formatter's business.
 - The agent's own unit and integration tests show none of the accommodation patterns either.
 - The code follows the project's conventions and instruction files; no secrets, no obvious security problem, no dead or duplicated code introduced.
 - A result the agent was surely confident about still has to be correct: check the logic, not the explanation.

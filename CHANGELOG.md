@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- Smell scan as an artifact, not a verdict: new `review-feature/scripts/smell.mjs` saves a duplication/complexity scan to `docs/<feature>/smell.txt` — the project's own scanner given explicitly after `--`, or jscpd autodetected from `.jscpd.json` / a `jscpd` key in package.json, or a loud recorded skip. `review-feature` gained a non-blocking check: the artifact must exist; its findings are reported as refactor task candidates citing the artifact, never turning the verdict. Thresholds and config stay in the project.
+- Canonical reference: an optional `canonical: <path>` scalar in `freedom-map.yml` names the project's reference slice (a real vertical feature that passed the pipeline). The zones check prints it and FAILs when the path rots. `implement-task` reads it before writing code (write new code in its form: decreasing abstraction, stepdown); `review-task` checks the code's form against it, naming deviations line by line — structural patterns only.
+
 ## 0.13.0
 
 - Freedom-map enforcement is now a script gate, not prose: `check.mjs zones docs/<feature> [--base <rev>]` (both copies: `spec-check` and `mark-tasks`) reads `freedom-map.yml` in the project root, takes the changed files (`git status` plus `git diff --base`) and prints each with its zone; a red or unlisted path FAILs unless `docs/<feature>/approvals.txt` carries its line. Approvals are artifacts: `path — reason — approved by <name>, YYYY-MM-DD`, written down by `implement-task` after the user's explicit yes; removing the line revokes the approval. `implement-task` runs the check before reporting (step 4), `review-task` requires its PASS in the verdict.
